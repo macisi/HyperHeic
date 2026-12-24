@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.miuix.glass)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
+    implementation(libs.miuix.icons.symbol)
 
     implementation(libs.androidx.heifwriter)
     implementation(libs.androidx.exifinterface)

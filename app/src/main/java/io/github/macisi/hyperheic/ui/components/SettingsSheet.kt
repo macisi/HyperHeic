@@ -25,15 +25,19 @@ import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.OriginalHandling
 import io.github.macisi.hyperheic.model.ResolutionPreset
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SettingsSheet(
@@ -68,7 +72,9 @@ fun SettingsSheet(
             TextButton(
                 text = stringResource(R.string.action_done),
                 onClick = onDismiss,
+                cornerRadius = 18.dp,
                 minHeight = 34.dp,
+                colors = ButtonDefaults.textButtonColorsPrimary(),
                 insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             )
         }
@@ -81,9 +87,13 @@ fun SettingsSheet(
                 .padding(bottom = 24.dp)
         ) {
             SmallTitle(text = stringResource(R.string.settings_group_output))
-            GlassCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = PaddingValues(0.dp)
+                cornerRadius = 20.dp,
+                insideMargin = PaddingValues(0.dp),
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainer
+                )
             ) {
                 GlassDropdownPreference(
                     title = stringResource(R.string.settings_resolution_title),
@@ -97,6 +107,11 @@ fun SettingsSheet(
                 )
 
                 if (settings.resolutionPreset == ResolutionPreset.CUSTOM) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        thickness = 0.5.dp,
+                        color = MiuixTheme.colorScheme.dividerLine
+                    )
                     SliderPreference(
                         title = stringResource(R.string.settings_custom_edge_title),
                         value = settings.customLongEdge.toFloat().coerceIn(
@@ -112,6 +127,7 @@ fun SettingsSheet(
                             onSettingsChange(settings.copy(customLongEdge = snapped))
                         }
                     )
+                    @Suppress("DEPRECATION")
                     TextField(
                         value = customEdgeText,
                         onValueChange = { input ->
@@ -133,6 +149,12 @@ fun SettingsSheet(
                     )
                 }
 
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MiuixTheme.colorScheme.dividerLine
+                )
+
                 SliderPreference(
                     title = stringResource(R.string.settings_quality_title),
                     summary = stringResource(R.string.settings_quality_summary),
@@ -145,11 +167,15 @@ fun SettingsSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             SmallTitle(text = stringResource(R.string.settings_group_storage))
-            GlassCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = PaddingValues(0.dp)
+                cornerRadius = 20.dp,
+                insideMargin = PaddingValues(0.dp),
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainer
+                )
             ) {
                 GlassDropdownPreference(
                     title = stringResource(R.string.settings_original_handling_title),
@@ -163,6 +189,12 @@ fun SettingsSheet(
                     }
                 )
 
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MiuixTheme.colorScheme.dividerLine
+                )
+
                 SwitchPreference(
                     title = stringResource(R.string.settings_preserve_exif_title),
                     summary = stringResource(R.string.settings_preserve_exif_summary),
@@ -170,11 +202,23 @@ fun SettingsSheet(
                     onCheckedChange = { onSettingsChange(settings.copy(preserveExif = it)) }
                 )
 
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MiuixTheme.colorScheme.dividerLine
+                )
+
                 SwitchPreference(
                     title = stringResource(R.string.settings_preserve_folder_title),
                     summary = stringResource(R.string.settings_preserve_folder_summary),
                     checked = settings.preserveOriginalFolder,
                     onCheckedChange = { onSettingsChange(settings.copy(preserveOriginalFolder = it)) }
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MiuixTheme.colorScheme.dividerLine
                 )
 
                 SwitchPreference(

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,16 +30,21 @@ import io.github.macisi.hyperheic.ui.ConversionProgress
 import io.github.macisi.hyperheic.ui.theme.HyperGreenSavings
 import io.github.macisi.hyperheic.ui.theme.HyperRedError
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -112,10 +116,13 @@ fun BatchSummaryDialog(
         )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            GlassCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 16.dp,
-                insideMargin = PaddingValues(14.dp)
+                insideMargin = PaddingValues(14.dp),
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh
+                )
             ) {
                 Text(
                     text = if (active.failedCount > 0) {
@@ -152,11 +159,14 @@ fun BatchSummaryDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 220.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 items(active.results) { item ->
                     ResultRow(item)
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MiuixTheme.colorScheme.dividerLine
+                    )
                 }
             }
 
@@ -178,9 +188,10 @@ fun BatchSummaryDialog(
                         role = GlassDialogButtonRole.Primary,
                         modifier = Modifier.weight(1.3f)
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete_outline),
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Delete,
                             contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
@@ -210,13 +221,11 @@ private fun ResultRow(item: ItemConversionResult) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            painter = painterResource(
-                if (item.success) R.drawable.ic_check_circle else R.drawable.ic_error_outline
-            ),
+        Symbol(
+            symbol = if (item.success) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Error1,
             contentDescription = null,
             tint = if (item.success) HyperGreenSavings else HyperRedError,
             modifier = Modifier.size(18.dp)

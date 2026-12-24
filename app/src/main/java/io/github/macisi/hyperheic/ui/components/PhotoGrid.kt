@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,9 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +30,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,84 +42,23 @@ import io.github.macisi.hyperheic.model.PhotoItem
 import io.github.macisi.hyperheic.ui.theme.HyperAmber8K
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun PhotoGrid(
-    photos: List<PhotoItem>,
-    selectedUris: Set<String>,
-    isScanning: Boolean,
-    hasPermission: Boolean,
-    thumbnailCache: ThumbnailCache,
-    onToggleSelect: (PhotoItem) -> Unit,
-    onRequestPermission: () -> Unit,
-    onPickManually: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    when {
-        isScanning && photos.isEmpty() -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    InfiniteProgressIndicator()
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.scanning_message),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
-            }
-        }
-        !hasPermission && photos.isEmpty() -> {
-            PermissionEmptyState(
-                onRequestPermission = onRequestPermission,
-                onPickManually = onPickManually,
-                modifier = modifier
-            )
-        }
-        photos.isEmpty() -> {
-            NoPhotosEmptyState(
-                onPickManually = onPickManually,
-                modifier = modifier
-            )
-        }
-        else -> {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 116.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                items(photos, key = { it.uri.toString() }) { photo ->
-                    PhotoGridCell(
-                        photo = photo,
-                        selected = selectedUris.contains(photo.uri.toString()),
-                        thumbnailCache = thumbnailCache,
-                        onClick = { onToggleSelect(photo) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PhotoGridCell(
+fun PhotoGridCell(
     photo: PhotoItem,
     selected: Boolean,
     thumbnailCache: ThumbnailCache,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var bitmap by remember(photo.uri) { mutableStateOf<Bitmap?>(thumbnailCache.getCached(photo.uri)) }
     LaunchedEffect(photo.uri) {
@@ -140,12 +74,12 @@ private fun PhotoGridCell(
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(MiuixTheme.colorScheme.surfaceContainer)
             .border(
-                width = if (selected) 3.dp else 0.dp,
+                width = if (selected) 2.5.dp else 0.dp,
                 color = borderColor,
                 shape = shape
             )
@@ -160,10 +94,10 @@ private fun PhotoGridCell(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Icon(
-                painter = painterResource(R.drawable.ic_photo_library),
+            Symbol(
+                symbol = MiuixIcons.Symbol.Photos,
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f),
                 modifier = Modifier
                     .size(28.dp)
                     .align(Alignment.Center)
@@ -177,7 +111,7 @@ private fun PhotoGridCell(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.68f))
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))
                     )
                 )
         )
@@ -186,7 +120,7 @@ private fun PhotoGridCell(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.16f))
+                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
             )
         }
 
@@ -218,14 +152,14 @@ private fun PhotoGridCell(
                 .size(22.dp)
                 .clip(CircleShape)
                 .background(
-                    if (selected) MiuixTheme.colorScheme.primary else Color.Black.copy(alpha = 0.34f)
+                    if (selected) MiuixTheme.colorScheme.primary else Color.Black.copy(alpha = 0.3f)
                 )
                 .border(1.5.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             if (selected) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Ok,
                     contentDescription = stringResource(R.string.badge_selected),
                     tint = Color.White,
                     modifier = Modifier.size(13.dp)
@@ -246,14 +180,14 @@ private fun PhotoGridCell(
         if (photo.isManualPick) {
             Surface(
                 shape = HyperSquircleShape(5.dp),
-                color = Color.White.copy(alpha = 0.88f),
+                color = Color.White.copy(alpha = 0.9f),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(6.dp)
             ) {
                 Text(
                     text = stringResource(R.string.badge_manual),
-                    color = Color(0xFF0F172A),
+                    color = Color.Black,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -264,115 +198,143 @@ private fun PhotoGridCell(
 }
 
 @Composable
-private fun PermissionEmptyState(
-    onRequestPermission: () -> Unit,
-    onPickManually: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
+fun ScanningStateSection(modifier: Modifier = Modifier) {
+    Column(
         modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .padding(vertical = 80.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Card(
-            cornerRadius = 24.dp,
-            insideMargin = PaddingValues(24.dp),
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainerHigh
-            )
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_photo_library),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(52.dp)
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = stringResource(R.string.empty_permission_title),
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.empty_permission_desc),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                TextButton(
-                    text = stringResource(R.string.action_grant_permission),
-                    onClick = onRequestPermission,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                TextButton(
-                    text = stringResource(R.string.action_pick_manually),
-                    onClick = onPickManually,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+        InfiniteProgressIndicator()
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = stringResource(R.string.scanning_message),
+            fontSize = 13.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        )
     }
 }
 
 @Composable
-private fun NoPhotosEmptyState(
+fun PermissionEmptyStateSection(
+    onRequestPermission: () -> Unit,
     onPickManually: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    Column(
         modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Card(
-            cornerRadius = 24.dp,
-            insideMargin = PaddingValues(24.dp),
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainerHigh
-            )
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(HyperSquircleShape(22.dp))
+                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add_photo),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.empty_no_photos_title),
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.empty_no_photos_desc),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                TextButton(
-                    text = stringResource(R.string.action_pick_manually),
-                    onClick = onPickManually,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            Symbol(
+                symbol = MiuixIcons.Symbol.Photos,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
+            )
         }
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(
+            text = stringResource(R.string.empty_permission_title),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MiuixTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.empty_permission_desc),
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(26.dp))
+        TextButton(
+            text = stringResource(R.string.action_grant_permission),
+            onClick = onRequestPermission,
+            cornerRadius = 24.dp,
+            minHeight = 48.dp,
+            colors = ButtonDefaults.textButtonColorsPrimary(),
+            insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        TextButton(
+            text = stringResource(R.string.action_pick_manually),
+            onClick = onPickManually,
+            cornerRadius = 24.dp,
+            minHeight = 48.dp,
+            colors = ButtonDefaults.textButtonColors(
+                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.1f),
+                textColor = MiuixTheme.colorScheme.primary
+            ),
+            insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+fun NoPhotosEmptyStateSection(
+    onPickManually: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(68.dp)
+                .clip(HyperSquircleShape(20.dp))
+                .background(MiuixTheme.colorScheme.surfaceContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Symbol(
+                symbol = MiuixIcons.Symbol.Photos,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
+                modifier = Modifier.size(32.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.empty_no_photos_title),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MiuixTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.empty_no_photos_desc),
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(22.dp))
+        TextButton(
+            text = stringResource(R.string.action_pick_manually),
+            onClick = onPickManually,
+            cornerRadius = 24.dp,
+            minHeight = 46.dp,
+            colors = ButtonDefaults.textButtonColors(
+                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.1f),
+                textColor = MiuixTheme.colorScheme.primary
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
