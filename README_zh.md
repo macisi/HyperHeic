@@ -46,6 +46,10 @@
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## 发版流程
+
+[release.yml](.github/workflows/release.yml) 支持 **GitHub 页面手动触发（`workflow_dispatch`）** 与 **推送 `v*` Tag** 自动发版，内置单测、Lint、`apksigner` 签名校验、自动提取 [CHANGELOG.md](CHANGELOG.md) 更新日志，并自动上传签名 APK、`SHA256SUMS.txt` 与混淆映射文件 `mapping.txt`。详细说明见 [docs/RELEASING.md](docs/RELEASING.md)。
+
 ## 致谢
 
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) — 高还原度的 HyperOS Compose UI 组件库。

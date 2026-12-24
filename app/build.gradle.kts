@@ -1,7 +1,50 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("1.0.0").get().trim()
+val versionInfo = parseReleaseVersion(releaseVersion)
+
+fun parseReleaseVersion(version: String): Pair<Int, String> {
+    val previewMatch = Regex("^preview-(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)$").matchEntire(version)
+    if (previewMatch != null) {
+        val minor = previewMatch.groupValues[1].toInt()
+        val patch = previewMatch.groupValues[2].toInt()
+        return (minor * 100 + patch) to version
+    }
+    val semverMatch = Regex("^(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)(?:-(?:alpha|beta|rc)\\.(?:0|[1-9][0-9]?))?$").matchEntire(version)
+        ?: error("Invalid releaseVersion '$version'. Expected X.Y.Z, X.Y.Z-(alpha|beta|rc).N, or preview-Y.Z.")
+    val major = semverMatch.groupValues[1].toInt()
+    val minor = semverMatch.groupValues[2].toInt()
+    val patch = semverMatch.groupValues[3].toInt()
+    return (major * 10000 + minor * 100 + patch) to version
+}
+
+val localKeystoreProps = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+val envStoreFile = System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }
+val envStorePassword = System.getenv("SIGNING_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val envKeyAlias = System.getenv("SIGNING_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val envKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+
+val resolvedStoreFile = envStoreFile ?: localKeystoreProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+val resolvedStorePassword = envStorePassword ?: localKeystoreProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+val resolvedKeyAlias = envKeyAlias ?: localKeystoreProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+val resolvedKeyPassword = envKeyPassword ?: localKeystoreProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+
+val hasReleaseSigning = resolvedStoreFile != null &&
+    resolvedStorePassword != null &&
+    resolvedKeyAlias != null &&
+    resolvedKeyPassword != null &&
+    file(resolvedStoreFile).exists()
 
 android {
     namespace = "io.github.macisi.hyperheic"
@@ -16,29 +59,19 @@ android {
         applicationId = "io.github.macisi.hyperheic"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = versionInfo.first
+        versionName = versionInfo.second
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    val keystorePath = System.getenv("SIGNING_STORE_FILE")
-    val keystorePassword = System.getenv("SIGNING_STORE_PASSWORD")
-    val keyAliasName = System.getenv("SIGNING_KEY_ALIAS")
-    val keyPasswordValue = System.getenv("SIGNING_KEY_PASSWORD")
-    val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
-        !keystorePassword.isNullOrBlank() &&
-        !keyAliasName.isNullOrBlank() &&
-        !keyPasswordValue.isNullOrBlank() &&
-        file(keystorePath).exists()
-
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = keystorePassword
-                keyAlias = keyAliasName
-                keyPassword = keyPasswordValue
+                storeFile = file(resolvedStoreFile!!)
+                storePassword = resolvedStorePassword
+                keyAlias = resolvedKeyAlias
+                keyPassword = resolvedKeyPassword
             }
         }
     }

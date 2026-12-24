@@ -64,14 +64,9 @@ Source JPEG (MediaStore.setRequireOriginal)
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Optional Release Signing (CI Secrets)
+### Release Pipeline
 
-`release.yml` automatically signs tagged releases when the following repository secrets are configured (otherwise publishes an unsigned APK):
-
-- `SIGNING_KEYSTORE_BASE64`
-- `SIGNING_STORE_PASSWORD`
-- `SIGNING_KEY_ALIAS`
-- `SIGNING_KEY_PASSWORD`
+`release.yml` supports both **GitHub Actions manual dispatch** and **`v*` tag pushes**, verifies APK signatures via `apksigner`, extracts release notes from [CHANGELOG.md](CHANGELOG.md), and attaches `HyperHeic-v<version>.apk`, `SHA256SUMS.txt`, and `mapping.txt`. See [docs/RELEASING.md](docs/RELEASING.md) for full details and signing secret setup.
 
 ## Acknowledgements
 
