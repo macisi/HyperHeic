@@ -1,5 +1,7 @@
 package io.github.macisi.hyperheic.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,31 +30,32 @@ import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.model.BatchConversionSummary
 import io.github.macisi.hyperheic.model.HdrStatus
 import io.github.macisi.hyperheic.model.ItemConversionResult
+import io.github.macisi.hyperheic.model.OriginalHandling
 import io.github.macisi.hyperheic.ui.ConversionProgress
+import io.github.macisi.hyperheic.ui.theme.ApplyHyperDialogWindowBlur
 import io.github.macisi.hyperheic.ui.theme.HyperGreenSavings
 import io.github.macisi.hyperheic.ui.theme.HyperRedError
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
+import io.github.macisi.hyperheic.ui.theme.rememberCrossWindowBlurEnabled
+import io.github.macisi.hyperheic.ui.theme.resolveHyperModalColor
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun ConversionProgressDialog(
     progress: ConversionProgress?,
-    backdrop: Backdrop?,
     onCancel: () -> Unit
 ) {
     val active = progress ?: return
@@ -60,12 +65,23 @@ fun ConversionProgressDialog(
         0f
     }
 
-    GlassDialog(
-        onDismissRequest = { /* Keep open until completed or explicitly stopped */ },
+    val blurActive = rememberCrossWindowBlurEnabled()
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val modalBg = resolveHyperModalColor(
+        baseColor = MiuixTheme.colorScheme.surfaceContainer,
+        blurActive = blurActive,
+        isDark = isDark
+    )
+    val behindBlur by animateDpAsState(26.dp, tween(180), label = "progressBlur")
+
+    WindowDialog(
         show = true,
-        backdrop = backdrop,
-        title = stringResource(R.string.progress_title, active.currentIndex, active.totalCount)
+        title = stringResource(R.string.progress_title, active.currentIndex, active.totalCount),
+        backgroundColor = modalBg,
+        maxWidth = 360.dp,
+        onDismissRequest = { /* Keep open until completed or explicitly stopped */ }
     ) {
+        ApplyHyperDialogWindowBlur(blurBehindRadius = behindBlur)
         Column(modifier = Modifier.fillMaxWidth()) {
             LinearProgressIndicator(
                 progress = fraction.coerceIn(0f, 1f),
@@ -85,14 +101,18 @@ fun ConversionProgressDialog(
                 color = HyperGreenSavings,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(18.dp))
-            GlassDialogButton(
+            Spacer(modifier = Modifier.height(20.dp))
+            TextButton(
+                text = stringResource(R.string.action_stop),
                 onClick = onCancel,
-                role = GlassDialogButtonRole.Normal,
+                cornerRadius = 24.dp,
+                minHeight = 46.dp,
+                colors = ButtonDefaults.textButtonColors(
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                    textColor = MiuixTheme.colorScheme.onSurface
+                ),
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = stringResource(R.string.action_stop), fontWeight = FontWeight.Medium)
-            }
+            )
         }
     }
 }
@@ -100,21 +120,33 @@ fun ConversionProgressDialog(
 @Composable
 fun BatchSummaryDialog(
     summary: BatchConversionSummary?,
-    backdrop: Backdrop?,
+    originalHandling: OriginalHandling,
     onTrashOriginals: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val active = summary ?: return
     val canTrash = active.succeededSourceUris.isNotEmpty()
+    val trashIsPrimary = originalHandling == OriginalHandling.TRASH_AFTER_CONVERT
 
-    GlassDialog(
-        onDismissRequest = onDismiss,
+    val blurActive = rememberCrossWindowBlurEnabled()
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val modalBg = resolveHyperModalColor(
+        baseColor = MiuixTheme.colorScheme.surfaceContainer,
+        blurActive = blurActive,
+        isDark = isDark
+    )
+    val behindBlur by animateDpAsState(26.dp, tween(180), label = "summaryBlur")
+
+    WindowDialog(
         show = true,
-        backdrop = backdrop,
         title = stringResource(
             if (active.cancelled) R.string.summary_title_stopped else R.string.summary_title_done
-        )
+        ),
+        backgroundColor = modalBg,
+        maxWidth = 360.dp,
+        onDismissRequest = onDismiss
     ) {
+        ApplyHyperDialogWindowBlur(blurBehindRadius = behindBlur)
         Column(modifier = Modifier.fillMaxWidth()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,47 +202,63 @@ fun BatchSummaryDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             if (canTrash) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    GlassDialogButton(
-                        onClick = onDismiss,
-                        role = GlassDialogButtonRole.Normal,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(text = stringResource(R.string.action_keep_originals), fontWeight = FontWeight.Medium)
-                    }
-                    GlassDialogButton(
-                        onClick = onTrashOriginals,
-                        role = GlassDialogButtonRole.Primary,
-                        modifier = Modifier.weight(1.3f)
-                    ) {
-                        Symbol(
-                            symbol = MiuixIcons.Symbol.Delete,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
+                    val secondaryColors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        textColor = MiuixTheme.colorScheme.onSurface
+                    )
+                    val primaryColors = ButtonDefaults.textButtonColorsPrimary()
+
+                    if (trashIsPrimary) {
+                        TextButton(
+                            text = stringResource(R.string.action_keep_originals),
+                            onClick = onDismiss,
+                            cornerRadius = 24.dp,
+                            minHeight = 46.dp,
+                            colors = secondaryColors,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
+                        TextButton(
                             text = stringResource(R.string.action_trash_originals, active.succeededCount),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            onClick = onTrashOriginals,
+                            cornerRadius = 24.dp,
+                            minHeight = 46.dp,
+                            colors = primaryColors,
+                            modifier = Modifier.weight(1.35f)
+                        )
+                    } else {
+                        TextButton(
+                            text = stringResource(R.string.action_trash_originals, active.succeededCount),
+                            onClick = onTrashOriginals,
+                            cornerRadius = 24.dp,
+                            minHeight = 46.dp,
+                            colors = secondaryColors,
+                            modifier = Modifier.weight(1.25f)
+                        )
+                        TextButton(
+                            text = stringResource(R.string.action_done),
+                            onClick = onDismiss,
+                            cornerRadius = 24.dp,
+                            minHeight = 46.dp,
+                            colors = primaryColors,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
             } else {
-                GlassDialogButton(
+                TextButton(
+                    text = stringResource(R.string.action_done),
                     onClick = onDismiss,
-                    role = GlassDialogButtonRole.Primary,
+                    cornerRadius = 24.dp,
+                    minHeight = 46.dp,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = stringResource(R.string.action_done), fontWeight = FontWeight.SemiBold)
-                }
+                )
             }
         }
     }

@@ -13,7 +13,6 @@ import io.github.macisi.hyperheic.model.BatchConversionSummary
 import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.CumulativeStats
 import io.github.macisi.hyperheic.model.ItemConversionResult
-import io.github.macisi.hyperheic.model.OriginalHandling
 import io.github.macisi.hyperheic.model.PhotoItem
 import io.github.macisi.hyperheic.model.ScanFilter
 import kotlinx.coroutines.CancellationException
@@ -245,13 +244,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (summary.succeededCount > 0) {
                     settingsRepo.recordBatchResult(summary)
                 }
-                val shouldAutoTrash = settings.originalHandling == OriginalHandling.TRASH_AFTER_CONVERT &&
-                    summary.succeededSourceUris.isNotEmpty()
                 _uiState.update { current ->
                     current.copy(
                         conversionProgress = null,
                         batchSummary = summary,
-                        pendingTrashUris = if (shouldAutoTrash) summary.succeededSourceUris else emptyList()
+                        pendingTrashUris = emptyList()
                     )
                 }
                 conversionJob = null

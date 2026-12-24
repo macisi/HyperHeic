@@ -68,7 +68,7 @@
     <string name="settings_quality_title">HEIC 压缩画质</string>
     <string name="settings_quality_summary">推荐 88–92：肉眼几乎无损，体积通常减小 60%–85%</string>
     <string name="settings_original_handling_title">转换后处理原图</string>
-    <string name="settings_original_handling_summary">移入回收站会在新 HEIC 校验成功后弹出系统确认框，可在小米相册回收站恢复</string>
+    <string name="settings_original_handling_summary">作为结果弹窗的主按钮；移入回收站需系统确认，可在小米相册回收站恢复</string>
     <string name="settings_preserve_exif_title">保留完整 EXIF 与拍摄时间</string>
     <string name="settings_preserve_exif_summary">保留机型、徕卡/相机参数、GPS 与相册时间线顺序</string>
     <string name="settings_preserve_folder_title">保存到原相册目录</string>

@@ -1,11 +1,16 @@
 package io.github.macisi.hyperheic.ui.components
 
 import android.os.Build
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,14 +21,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.core.ResolutionCalculator
 import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.OriginalHandling
 import io.github.macisi.hyperheic.model.ResolutionPreset
+import io.github.macisi.hyperheic.ui.theme.ApplyHyperDialogWindowBlur
+import io.github.macisi.hyperheic.ui.theme.rememberCrossWindowBlurEnabled
+import io.github.macisi.hyperheic.ui.theme.resolveHyperModalColor
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -32,17 +42,15 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun SettingsSheet(
     show: Boolean,
-    backdrop: Backdrop?,
     settings: ConversionSettings,
     onSettingsChange: (ConversionSettings) -> Unit,
     onDismiss: () -> Unit
@@ -51,6 +59,18 @@ fun SettingsSheet(
     var customEdgeText by remember(settings.customLongEdge) {
         mutableStateOf(settings.customLongEdge.toString())
     }
+
+    val blurActive = rememberCrossWindowBlurEnabled()
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val modalBg = resolveHyperModalColor(
+        baseColor = MiuixTheme.colorScheme.surface,
+        blurActive = blurActive,
+        isDark = isDark,
+        lightAlpha = 0.88f,
+        darkAlpha = 0.80f
+    )
+    val behindBlur by animateDpAsState(if (show) 26.dp else 0.dp, tween(180), label = "sheetBlur")
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val presetItems = listOf(
         stringResource(R.string.preset_4k),
@@ -63,11 +83,15 @@ fun SettingsSheet(
         stringResource(R.string.original_keep)
     )
 
-    GlassBottomSheet(
-        onDismissRequest = onDismiss,
+    WindowBottomSheet(
         show = show,
-        backdrop = backdrop,
         title = stringResource(R.string.settings_title),
+        backgroundColor = modalBg,
+        cornerRadius = 32.dp,
+        sheetMaxWidth = 560.dp,
+        outsideMargin = DpSize.Zero,
+        insideMargin = DpSize(16.dp, 0.dp),
+        onDismissRequest = onDismiss,
         endAction = {
             TextButton(
                 text = stringResource(R.string.action_done),
@@ -78,13 +102,13 @@ fun SettingsSheet(
                 insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             )
         }
-    ) { innerPadding ->
+    ) {
+        ApplyHyperDialogWindowBlur(blurBehindRadius = behindBlur)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(innerPadding)
-                .padding(bottom = 24.dp)
+                .padding(bottom = navBottom + 24.dp)
         ) {
             SmallTitle(text = stringResource(R.string.settings_group_output))
             Card(
@@ -95,11 +119,10 @@ fun SettingsSheet(
                     color = MiuixTheme.colorScheme.surfaceContainer
                 )
             ) {
-                GlassDropdownPreference(
+                WindowDropdownPreference(
                     title = stringResource(R.string.settings_resolution_title),
                     items = presetItems,
                     selectedIndex = settings.resolutionPreset.ordinal,
-                    backdrop = backdrop,
                     onSelectedIndexChange = { index ->
                         val preset = ResolutionPreset.entries[index.coerceIn(0, ResolutionPreset.entries.lastIndex)]
                         onSettingsChange(settings.copy(resolutionPreset = preset))
@@ -177,12 +200,11 @@ fun SettingsSheet(
                     color = MiuixTheme.colorScheme.surfaceContainer
                 )
             ) {
-                GlassDropdownPreference(
+                WindowDropdownPreference(
                     title = stringResource(R.string.settings_original_handling_title),
                     summary = stringResource(R.string.settings_original_handling_summary),
                     items = handlingItems,
                     selectedIndex = settings.originalHandling.ordinal,
-                    backdrop = backdrop,
                     onSelectedIndexChange = { index ->
                         val handling = OriginalHandling.entries[index.coerceIn(0, OriginalHandling.entries.lastIndex)]
                         onSettingsChange(settings.copy(originalHandling = handling))

@@ -445,7 +445,6 @@ fun MainScreen(viewModel: MainViewModel) {
 
     SettingsSheet(
         show = showSettings,
-        backdrop = backdrop,
         settings = state.settings,
         onSettingsChange = { viewModel.updateSettings(it) },
         onDismiss = { showSettings = false }
@@ -453,13 +452,12 @@ fun MainScreen(viewModel: MainViewModel) {
 
     ConversionProgressDialog(
         progress = state.conversionProgress,
-        backdrop = backdrop,
         onCancel = { viewModel.cancelConversion() }
     )
 
     BatchSummaryDialog(
         summary = state.batchSummary,
-        backdrop = backdrop,
+        originalHandling = state.settings.originalHandling,
         onTrashOriginals = { viewModel.requestTrashForSummary() },
         onDismiss = { viewModel.dismissSummary() }
     )

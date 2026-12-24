@@ -68,7 +68,7 @@
     <string name="settings_quality_title">HEIC quality</string>
     <string name="settings_quality_summary" formatted="false">88–92 recommended: near-lossless visual quality with 60–85% smaller files</string>
     <string name="settings_original_handling_title">After conversion</string>
-    <string name="settings_original_handling_summary">Trash asks via system dialog after HEIC verification; recoverable in Xiaomi Gallery</string>
+    <string name="settings_original_handling_summary">Sets the primary button on the summary dialog; Trash uses system confirmation and is recoverable in Xiaomi Gallery</string>
     <string name="settings_preserve_exif_title">Preserve full EXIF &amp; timeline</string>
     <string name="settings_preserve_exif_summary">Keeps camera/Leica MakerNote, GPS, and capture timestamp</string>
     <string name="settings_preserve_folder_title">Save to original folder</string>
