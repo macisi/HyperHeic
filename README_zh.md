@@ -36,27 +36,28 @@
 
 ## 核心特性
 
-- **自动扫描、排序与已转识别**：默认筛出 `DCIM/Camera` 大图（支持 `大于 4K / ≥ 5 MB / 全部 JPEG`、`仅相机`），支持**按时间 / 按体积**排序、自动标记已存在同名 `.heic` 的 `已转` 照片；支持免权限系统选图以及从**小米相册直接分享导入**（`ACTION_SEND` / `ACTION_SEND_MULTIPLE`）。
-- **分辨率预设与画质调节**：内置 `4K (4096px)`、`50% 缩放`、`原分辨率`、`自定义长边（512–16384px）` 与快捷长边胶囊（`2560–6144px`），自动对齐偶数宽高、绝不放大原图；HEIC 质量支持 `60–98`（推荐 `88–92`）。
+- **自动扫描、排序与已转识别**：默认筛出 `DCIM/Camera` 大图（支持 `大于 4K / ≥ 5 MB / 全部 JPEG`、`仅相机`），支持**按时间 / 按体积**排序、自动标记已存在同名 `.heic`/`.avif` 的 `已转` 照片；支持免权限系统选图以及从**小米相册直接分享导入**（`ACTION_SEND` / `ACTION_SEND_MULTIPLE`）。
+- **渐进式设置与三大快捷场景**：顶部提供一键场景卡（**均衡省空间** `4K · 90`、**原像素保真** `原图 · 92`、**极致瘦身** `4K · 82`），日常仅保留尺寸、带动态语义标签的画质滑块（`512–16384px` 偶数对齐、绝不放大原图）与原图处理；可折叠的「**专业与影像选项**」内提供硬件极速 / 软件高保真编码切换、实验性全范围 **AVIF** 输出及元数据精细开关（状态跨会话持久化）。
+- **A/B 同步缩放画质对比 & 端侧 SSIM/PSNR**：在移入回收站前，点击完成列表中的任意照片即可展开 `1×–4×` 同步缩放、卷帘拖拽或按住对比原图与成品，并直接在端侧计算 BT.709 亮度 **SSIM** 与 **PSNR**，以「视觉近乎无损」等直白结论主次呈现。
+- **Full-Range 全范围精准色彩还原**：基于流式 BT.601 Full-Range（`0–255`）YUV420 编码管线匹配小米相机原生 HEIC 规格，避免 Display P3→sRGB 二次色域挤压；并将 `essential=true` Display P3 `colr(prof)` 绑定到主图、全部 Tile 及 Ultra HDR `tmap`，徕卡鲜艳色温通透不发灰。
+- **防体积倒挂安全阀**：写入相册前自动校验输出大小，若 `输出体积 ≥ 原图`，静默跳过并保留原图，绝不误入回收站队列。
 - **动态照片（Live Photo）自动保护**：单次扫描识别 XMP `GCamera:MotionPhoto`、`MicroVideo`、`MiCamera:LivePhoto` 及 `MVIMG_`/`LIVE_` 前缀，打上 `动态` 徽标并默认保护跳过，避免转换后丢失动态视频。
-- **无损 EXIF + Display P3 广色域保留**：在原始 JPEG 的 APP1 `Exif\0\0` 字节块原地修正 `Orientation → 1` 与宽高标签，完整保留机型、徕卡/相机 MakerNote、GPS 和拍摄时间；提取分片 `APP2 ICC_PROFILE` 注入 `colr(prof)`，防止广色域照片发灰。
-- **Ultra HDR 增益图（Android 14+）**：自动封装 ISO/IEC 21496-1 `tmap` 派生项并渐进降采样校验；若设备解码器不兼容则自动安全回退至 SDR HEIC。
+- **无损 EXIF 与 Ultra HDR 增益图**：在原始 APP1 `Exif\0\0` 原地修正 `Orientation → 1` 与宽高（保留徕卡 MakerNote、GPS 与拍摄时间）；Android 14+ 自动封装 ISO/IEC 21496-1 `tmap` 增益图并降采样校验，不兼容时安全回退 SDR。
 - **后台前台服务 + Live Updates / 超级岛**：大批量转换运行于 `dataSync` 前台服务，支持 Android 16/17 `Notification.ProgressStyle` 实时更新与紧凑 `miui.focus.param` 超级岛元数据，切后台/锁屏不中断。
-- **长按详情与安全原图处理**：长按任意缩略图可查看尺寸、像素、拍摄时间、Display P3 / HDR / 动态标记与预计 HEIC 体积；支持「移入回收站」或「保留原图」（仅在新 HEIC 校验成功后拉起系统确认框，可在小米相册回收站随时恢复）。
-- **零网络权限、纯 64 位与 16 KB 对齐**：Manifest 无 `INTERNET` 权限，纯 `arm64-v8a`、原生库 **16 KB 页对齐**、动态 LRU 缓存配合 `onTrimMemory` 主动回收，签名正式包仅 **`3.9 MB`**。
+- **零网络权限、纯 64 位与 16 KB 对齐**：Manifest 无 `INTERNET` 权限，纯 `arm64-v8a`、原生库 **16 KB 页对齐**、动态 LRU 缓存配合 `onTrimMemory` 主动回收，签名正式包仅 **`~4.0 MB`**。
 
 ## HyperOS 4 设计语言
 
 完全基于开源组件库 [`compose-miuix-ui/miuix`](https://github.com/compose-miuix-ui/miuix)（`0.9.5-rc06`）构建，零 Material 3 混用：
 - **液态柔光玻璃与系统模糊**：`GlassTopAppBar` 渐进模糊顶栏、`GlassSegmentedTabRow`、`GlassFloatingToolbar`、`HyperGlassToast` 顶部浮窗，配合 `WindowDialog` / `WindowBottomSheet` 的 SurfaceFlinger `FLAG_BLUR_BEHIND`。
 - **纯净澎湃色板与深色冷启**：`#F7F7F7` 浅色与 `#000000` OLED 深色 + `#3482FF` 主题蓝，补齐 `values-night/themes.xml` 消除深色启动白闪。
-- **G2 超椭圆与叠光轻羽图标**：全局连续曲率圆角、触感反馈分级、折叠屏/平板/自由窗口自适应布局，以及全新无工具感叠层液态玻璃图标（含单色主题版）。
+- **G2 超椭圆、全套原生图标与叠光轻羽图标**：全局连续曲率圆角、设置/统计/详情/对比与操作栏全面接入原生 HyperOS 4 (`MiuixIcons.Symbol`) 图标体系、触感反馈分级、折叠屏/平板/自由窗口自适应布局，以及无工具感叠层液态玻璃图标（含单色主题版）。
 
 ## 本地构建与安装
 
 ```bash
 # 运行单元测试、Lint 检查并编译 R8 签名 Release APK
-./gradlew testDebugUnitTest lintDebug assembleRelease -PreleaseVersion=1.1.0 --no-daemon
+./gradlew testDebugUnitTest lintDebug assembleRelease -PreleaseVersion=1.2.0 --no-daemon
 
 # 安装到已连接的小米手机
 adb install -r app/build/outputs/apk/release/app-release.apk

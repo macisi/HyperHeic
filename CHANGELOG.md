@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **A/B Synchronized Zoom Compare (`PhotoCompareDialog`)**: Tap any converted result row (or its `Compare` pill) before trashing originals to inspect original JPEG vs. converted HEIC/AVIF with split-curtain drag or hold-to-compare, synchronized `1×–4×` pinch-to-zoom & pan, and quick zoom chips.
+- **On-Device Objective Quality Metrics (`QualityMetricsCalculator`)**: Computes BT.709 luminance **SSIM (8×8 block)** and **PSNR (dB)** directly inside the compare dialog with perceptual tier badges (`Near-lossless` / `High fidelity` / `Balanced`).
+- **One-Tap Quality Scenarios**: Added `Full-res HQ` (Original · Q92 · Hardware), `Balanced` (4K · Q90 · Hardware), and `Max savings` (4K · Q82 · Hardware) scenario cards at the top of Settings, keeping `Software HQ` decoupled in Pro options.
+- **Anti-Bloat Safety Valve**: Automatically skips committing an output if the encoded file is equal to or larger than the source JPEG, keeping the original untouched and excluded from Trash.
+- **Encoder Engine Switch (`EncoderPreference`)**: Choose between `Hardware (Fast)` and `Software HQ` (`SOFTWARE_ENCODER_PREFERRED` + `CONSTANT_QUALITY_MODE_PREFERRED`) for improved shadow & fine-texture retention.
+- **Experimental Full-Range AVIF Output (`AvifWriter`)**: Zero-extra-dependency full-range AVIF encoding (matching Display P3 / SDR without `BT.2020 PQ` shifts), automatic `.avif` dedup scanning, and dynamic MIME handling for `Open in Gallery`.
+
+### Fixed
+- **Color Accuracy Fix (Full-Range YUV420 + Complete `colr(prof)` Binding)**: Switched `HeifWriter` / `AvifWriter` from TV-range (`16–235`) `INPUT_MODE_BITMAP` to streaming full-range BT.601 (`0–255` `pc`) `INPUT_MODE_BUFFER` matching Xiaomi native camera HEIC, and bound Display P3 `colr(prof)` with `essential = true` to the primary grid, all base tiles, and Ultra HDR `tmap` items so wide-gamut & HDR renders accurately.
+
+### Changed
+- **Progressive-Disclosure Settings & Plain-Language Copy**: Reorganized Settings into 3 layers — plain-language scenario cards, 3 everyday essentials with dynamic quality labels (e.g. `90 · Near-lossless`), and a collapsible `Pro & imaging options` card whose expanded state persists across sessions. Inverted `PhotoCompareDialog` hierarchy to lead with the human-readable quality tier above `SSIM / PSNR`, and decluttered `StatsCard` summary to eliminate mid-word truncation.
+- **Native HyperOS 4 Iconography Refresh**: Added consistent `MiuixIcons.Symbol` iconography across Settings rows/scenarios/about card, `StatsCard`, main toolbar & floating action button, photo grid badges, `PhotoDetailDialog`, and `PhotoCompareDialog`.
+- Updated `FormatUtils.estimateHeicOutputBytes` to reflect AVIF compression efficiency and show engine/format badges across `StatsCard` and `BatchSummaryDialog`.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

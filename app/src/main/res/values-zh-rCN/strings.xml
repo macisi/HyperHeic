@@ -22,6 +22,7 @@
     <string name="action_trash_originals_short">移入回收站</string>
     <string name="action_keep_originals">保留原图</string>
     <string name="action_open_gallery">在相册中查看</string>
+    <string name="action_compare">对比</string>
 
     <!-- Stats Card -->
     <string name="stats_title">已累计释放空间</string>
@@ -31,7 +32,9 @@
     <string name="pill_trash">转后进回收站</string>
     <string name="pill_keep">保留原图</string>
     <string name="pill_exif">保留 EXIF</string>
+    <string name="pill_no_exif">不保 EXIF</string>
     <string name="pill_hdr">Ultra HDR</string>
+    <string name="pill_no_hdr">关闭 HDR</string>
     <string name="pill_p3">Display P3</string>
     <string name="pill_srgb">sRGB</string>
     <string name="pill_motion_guard">动态保护</string>
@@ -45,12 +48,14 @@
     <string name="sort_date">按时间</string>
     <string name="sort_size">按体积</string>
 
-    <string name="preset_4k">4K (4096px)</string>
-    <string name="preset_half" formatted="false">50% 缩放</string>
-    <string name="preset_original">原分辨率</string>
+    <string name="preset_4k">4K 高清（推荐）</string>
+    <string name="preset_half" formatted="false">缩小一半 (50%)</string>
+    <string name="preset_half_short" formatted="false">50%</string>
+    <string name="preset_original">保持原尺寸</string>
+    <string name="preset_original_short">原图</string>
     <string name="preset_custom">自定义长边</string>
 
-    <string name="original_trash">转换后移入回收站</string>
+    <string name="original_trash">移入相册回收站（30 天可恢复）</string>
     <string name="original_keep">保留原图</string>
 
     <!-- Photo Grid & Empty States -->
@@ -86,30 +91,82 @@
 
     <!-- Settings Sheet -->
     <string name="settings_title">转换设置</string>
+    <string name="settings_group_scenario">快捷场景</string>
+    <string name="scenario_quality_title">原像素保真</string>
+    <string name="scenario_quality_sub">留全像素 · 便于裁切</string>
+    <string name="scenario_quality_hint">原图 · 92</string>
+    <string name="scenario_balanced_title">均衡省空间</string>
+    <string name="scenario_balanced_sub" formatted="false">省 85%+ · 日常推荐</string>
+    <string name="scenario_balanced_hint">4K · 90</string>
+    <string name="scenario_compact_title">极致瘦身</string>
+    <string name="scenario_compact_sub" formatted="false">省 90%+ · 批量清理</string>
+    <string name="scenario_compact_hint">4K · 82</string>
+    <string name="scenario_custom_badge">自定义</string>
+
+    <string name="settings_group_everyday">常用设置</string>
+    <string name="settings_group_pro">专业与影像选项</string>
+    <string name="pro_sum_sw">高保真软编</string>
+    <string name="pro_sum_hw">硬件加速</string>
+    <string name="pro_sum_live">保护动态图</string>
+    <string name="pro_sum_keep">保 %1$s</string>
+
+    <string name="quality_label_archival">%1$d · 收藏级</string>
+    <string name="quality_label_high_bitrate">%1$d · 高码率</string>
+    <string name="quality_label_near_lossless">%1$d · 几乎无损</string>
+    <string name="quality_label_balanced">%1$d · 均衡</string>
+    <string name="quality_label_compact">%1$d · 强力压缩</string>
+
+    <string name="settings_format_title">输出格式</string>
+    <string name="settings_format_summary">HEIC 兼容小米相册与微信最佳；AVIF 为实验性全范围（Full-Range）编码输出</string>
+    <string name="format_heic">HEIC（推荐，全兼容）</string>
+    <string name="format_avif_10bit">AVIF（实验性）</string>
+
+    <string name="settings_encoder_title">编码模式</string>
+    <string name="settings_encoder_summary">高保真优先（软件）在暗部微颗粒与高频纹理处更细腻，8K 下耗时略长</string>
+    <string name="encoder_hardware_fast">硬件极速（推荐）</string>
+    <string name="encoder_software_hq">高保真优先（软件）</string>
+
+    <string name="badge_avif_10bit">AVIF</string>
+    <string name="badge_avif_8bit">AVIF</string>
+    <string name="badge_sw_hq">高保真</string>
+
+    <string name="compare_mode_curtain">卷帘</string>
+    <string name="compare_mode_hold">按住原图</string>
+    <string name="compare_loading">正在加载高清对比图…</string>
+    <string name="compare_load_failed">无法解码对比预览图</string>
+    <string name="compare_label_original">原图 JPEG %1$s</string>
+    <string name="compare_computing_metrics">正在评估画质…</string>
+    <string name="compare_quality_headline">画质评估：%1$s</string>
+    <string name="quality_tier_near_lossless">视觉近乎无损</string>
+    <string name="quality_tier_high">高保真</string>
+    <string name="quality_tier_balanced">均衡压缩</string>
+
     <string name="settings_group_output">分辨率与画质</string>
     <string name="settings_group_storage">原图与元数据</string>
     <string name="settings_group_about">关于与隐私</string>
-    <string name="settings_resolution_title">分辨率预设</string>
+    <string name="settings_resolution_title">照片尺寸</string>
     <string name="settings_custom_edge_title">自定义长边</string>
     <string name="settings_custom_edge_hint">精确长边 (512–16384 px)</string>
-    <string name="settings_quality_title">HEIC 压缩画质</string>
-    <string name="settings_quality_summary">推荐 88–92：肉眼几乎无损，体积通常减小 60%–85%</string>
-    <string name="settings_original_handling_title">转换后处理原图</string>
-    <string name="settings_original_handling_summary">作为结果弹窗的主按钮；移入回收站需系统确认，可在小米相册回收站恢复</string>
-    <string name="settings_preserve_exif_title">保留完整 EXIF 与拍摄时间</string>
-    <string name="settings_preserve_exif_summary">保留机型、徕卡/相机参数、GPS 与相册时间线顺序</string>
+    <string name="settings_quality_title">压缩画质</string>
+    <string name="settings_quality_summary">越高越细腻；推荐 88–92，日常观看几乎与原图无差</string>
+    <string name="settings_quality_resize_hint">当前会先缩放至 %1$s；若需保留全像素请改选「保持原尺寸」</string>
+    <string name="settings_original_handling_title">转换后原图处理</string>
+    <string name="settings_original_handling_summary">设为完成弹窗的主按钮；移入回收站需系统确认，30 天内可恢复</string>
+    <string name="settings_preserve_exif_title">保留拍摄信息与相册顺序</string>
+    <string name="settings_preserve_exif_summary">完整保留相机/徕卡参数（EXIF）、地点与拍摄时间</string>
     <string name="settings_preserve_folder_title">保存到原相册目录</string>
     <string name="settings_preserve_folder_summary">与原图同目录（如 DCIM/Camera）并沿用原文件名前缀</string>
-    <string name="settings_preserve_color_title">保留 Display P3 广色域</string>
-    <string name="settings_preserve_color_summary">向 HEIC 写入源图 ICC 色彩配置，防止徕卡生动等广色域照片发灰</string>
-    <string name="settings_skip_motion_title">保护动态照片</string>
-    <string name="settings_skip_motion_summary">自动跳过内嵌短视频的动态 JPEG，避免转换后丢失动态视频</string>
-    <string name="settings_preserve_hdr_title">尝试保留 Ultra HDR 增益图</string>
-    <string name="settings_preserve_hdr_summary">Android 14+ 实验性写入 ISO 21496-1 tmap，不兼容时自动回退 SDR</string>
+    <string name="settings_preserve_color_title">保持原片色彩不发灰</string>
+    <string name="settings_preserve_color_summary">保留 Display P3 广色域配置，避免徕卡鲜艳照片偏淡</string>
+    <string name="settings_skip_motion_title">保护动态照片不丢视频</string>
+    <string name="settings_skip_motion_summary">自动跳过内嵌短视频的动态图（Motion Photo）</string>
+    <string name="settings_preserve_hdr_title">保留高光 HDR 通透感</string>
+    <string name="settings_preserve_hdr_summary">写入 Ultra HDR 增益图（ISO 21496-1），不兼容时自动回退标准画质</string>
     <string name="settings_preserve_hdr_unsupported">需要 Android 14 及以上系统（当前设备暂不支持）</string>
     <string name="about_version_title">澎湃轻图 %1$s</string>
     <string name="about_privacy_summary" formatted="false">100% 本地离线处理 · 零网络权限 · Apache-2.0 开源</string>
     <string name="about_watermark_note">提示：小米相册可编辑徕卡水印/边框为私有数据，暂不支持无损迁移；若仍需二次编辑建议保留原图。</string>
+    <string name="about_postprocess_note">归档建议：8-bit HEIC 适合成片收藏与分享；若计划重度后期调色建议保留原图或 RAW。</string>
 
     <!-- Notifications & Super Island -->
     <string name="notif_channel_progress_name">转换进度</string>
@@ -132,6 +189,8 @@
     <string name="summary_meta_line">成功 %1$d 张 · %2$s → %3$s</string>
     <string name="summary_meta_line_with_fail">成功 %1$d 张、失败 %2$d 张 · %3$s → %4$s</string>
     <string name="summary_meta_skipped">· 跳过 %1$d 张动态</string>
+    <string name="summary_meta_skipped_larger">· 跳过 %1$d 张更优原图</string>
+    <string name="summary_all_optimal">原图体积已最优，无需转换</string>
     <string name="toast_trashed_title">已移入回收站（%1$d 张）</string>
     <string name="toast_trashed_subtitle">本次释放 %1$s · 节省 %2$d%%</string>
     <string name="toast_saved_title">已保存 %1$d 张 HEIC</string>
@@ -141,9 +200,12 @@
     <string name="toast_select_skipped_title">已全选 %1$d 张待转照片</string>
     <string name="toast_select_skipped_subtitle">已自动跳过 %1$d 张动态/已转照片</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
-    <string name="badge_hdr_fallback">已回退 SDR</string>
+    <string name="badge_hdr_fallback">标准画质</string>
+    <string name="badge_skipped_larger">原图更小</string>
     <string name="error_convert_failed">转换失败</string>
     <string name="error_skipped_motion_photo">已跳过以保护内嵌动态视频</string>
+    <string name="error_skipped_larger_output">转换后约 %1$s ≥ 原图 %2$s，已跳过并保留原图</string>
+    <string name="error_skipped_larger_fallback">转换后体积未减小，已跳过并保留原图</string>
 
     <!-- Messages & Converter Errors -->
     <string name="msg_scan_failed">扫描相册失败：%1$s</string>

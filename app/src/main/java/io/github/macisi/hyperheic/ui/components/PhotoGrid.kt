@@ -236,13 +236,24 @@ fun PhotoGridCell(
                         .align(Alignment.BottomStart)
                         .padding(5.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.badge_already_converted),
-                        color = Color.White,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Ok,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(9.dp)
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text(
+                            text = stringResource(R.string.badge_already_converted),
+                            color = Color.White,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
             photo.isManualPick -> {

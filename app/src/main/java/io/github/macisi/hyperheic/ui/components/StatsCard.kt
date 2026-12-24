@@ -34,7 +34,10 @@ import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.CumulativeStats
+import io.github.macisi.hyperheic.model.EncoderMode
 import io.github.macisi.hyperheic.model.OriginalHandling
+import io.github.macisi.hyperheic.model.OutputFormat
+import io.github.macisi.hyperheic.model.QualityScenario
 import io.github.macisi.hyperheic.model.ResolutionPreset
 import io.github.macisi.hyperheic.ui.theme.HyperGreenSavings
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
@@ -44,6 +47,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Compress
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -55,10 +59,10 @@ fun StatsCard(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val resText = when (settings.resolutionPreset) {
-        ResolutionPreset.TARGET_4K -> stringResource(R.string.preset_4k)
-        ResolutionPreset.HALF_SCALE -> stringResource(R.string.preset_half)
-        ResolutionPreset.ORIGINAL -> stringResource(R.string.preset_original)
+    val resShort = when (settings.resolutionPreset) {
+        ResolutionPreset.TARGET_4K -> "4K"
+        ResolutionPreset.HALF_SCALE -> stringResource(R.string.preset_half_short)
+        ResolutionPreset.ORIGINAL -> stringResource(R.string.preset_original_short)
         ResolutionPreset.CUSTOM -> stringResource(R.string.pill_custom_px, settings.customLongEdge)
     }
     val handlingText = if (settings.originalHandling == OriginalHandling.TRASH_AFTER_CONVERT) {
@@ -66,14 +70,25 @@ fun StatsCard(
     } else {
         stringResource(R.string.pill_keep)
     }
+    val scenario = settings.detectScenario()
     val summaryParts = buildList {
-        add(resText)
+        when (scenario) {
+            QualityScenario.BALANCED -> add(stringResource(R.string.scenario_balanced_title))
+            QualityScenario.QUALITY_FIRST -> add(stringResource(R.string.scenario_quality_title))
+            QualityScenario.COMPACT -> add(stringResource(R.string.scenario_compact_title))
+            null -> Unit
+        }
+        if (settings.outputFormat == OutputFormat.AVIF_10BIT) {
+            add("AVIF")
+        }
+        add(resShort)
         add(stringResource(R.string.pill_quality, settings.quality))
+        if (scenario == null && settings.encoderMode == EncoderMode.SOFTWARE_HQ) {
+            add(stringResource(R.string.badge_sw_hq))
+        }
         add(handlingText)
-        if (settings.preserveExif) add(stringResource(R.string.pill_exif))
-        if (settings.preserveUltraHdr) add(stringResource(R.string.pill_hdr))
-        if (settings.preserveColorProfile) add(stringResource(R.string.pill_p3))
-        if (settings.skipMotionPhotos) add(stringResource(R.string.pill_motion_guard))
+        if (!settings.preserveExif) add(stringResource(R.string.pill_no_exif))
+        if (!settings.preserveUltraHdr) add(stringResource(R.string.pill_no_hdr))
     }
     val presetSummary = summaryParts.joinToString(" · ")
     val heroValue = if (stats.totalConvertedCount > 0) {
@@ -100,12 +115,21 @@ fun StatsCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.stats_title),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Compress,
+                            contentDescription = null,
+                            tint = HyperGreenSavings,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(R.string.stats_title),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     AnimatedContent(
                         targetState = heroValue,

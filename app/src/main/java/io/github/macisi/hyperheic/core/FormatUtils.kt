@@ -1,6 +1,7 @@
 package io.github.macisi.hyperheic.core
 
 import io.github.macisi.hyperheic.model.ConversionSettings
+import io.github.macisi.hyperheic.model.OutputFormat
 import io.github.macisi.hyperheic.model.PhotoItem
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -21,6 +22,10 @@ object FormatUtils {
     }
 
     fun formatPercent(percent: Int): String = "$percent%"
+
+    fun formatPsnr(psnrDb: Double): String = String.format(Locale.US, "%.1f dB", psnrDb)
+
+    fun formatSsim(ssim: Double): String = String.format(Locale.US, "%.3f", ssim)
 
     fun formatMegapixels(width: Int, height: Int): String {
         if (width <= 0 || height <= 0) return "--"
@@ -69,7 +74,8 @@ object FormatUtils {
             0.5
         }
 
-        val rawEstimate = (sizeBytes.toDouble() * pixelRatio * qualityFactor).toLong()
+        val formatFactor = if (settings.outputFormat == OutputFormat.AVIF_10BIT) 0.88 else 1.0
+        val rawEstimate = (sizeBytes.toDouble() * pixelRatio * qualityFactor * formatFactor).toLong()
         val maxEstimate = (sizeBytes * 0.85).toLong().coerceAtLeast(1L)
         return rawEstimate.coerceIn(minOf(MIN_ESTIMATED_BYTES, maxEstimate), maxEstimate)
     }

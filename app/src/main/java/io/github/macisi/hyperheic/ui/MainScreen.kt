@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.core.FormatUtils
+import io.github.macisi.hyperheic.model.ItemConversionResult
 import io.github.macisi.hyperheic.model.ScanFilter
 import io.github.macisi.hyperheic.model.SortOrder
 import io.github.macisi.hyperheic.ui.components.BatchSummaryDialog
@@ -71,17 +72,18 @@ import io.github.macisi.hyperheic.ui.components.ConversionProgressDialog
 import io.github.macisi.hyperheic.ui.components.HyperGlassToast
 import io.github.macisi.hyperheic.ui.components.NoPhotosEmptyStateSection
 import io.github.macisi.hyperheic.ui.components.PermissionEmptyStateSection
+import io.github.macisi.hyperheic.ui.components.PhotoCompareDialog
 import io.github.macisi.hyperheic.ui.components.PhotoDetailDialog
 import io.github.macisi.hyperheic.ui.components.PhotoGridCell
 import io.github.macisi.hyperheic.ui.components.ScanningStateSection
 import io.github.macisi.hyperheic.ui.components.SettingsSheet
 import io.github.macisi.hyperheic.ui.components.StatsCard
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
@@ -91,7 +93,10 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Camera1
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Compress
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.symbol.Symbol
@@ -106,6 +111,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+    var compareItem by remember { mutableStateOf<ItemConversionResult?>(null) }
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 
@@ -464,29 +470,41 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
 
                                     if (photos.isNotEmpty()) {
-                                        val hasSelection = state.selectedUris.isNotEmpty()
-                                        Text(
-                                            text = stringResource(
-                                                if (hasSelection && state.selectedUris.size >= photos.size) {
-                                                    R.string.action_deselect_all
-                                                } else {
-                                                    R.string.action_select_all
-                                                }
-                                            ),
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MiuixTheme.colorScheme.primary,
+                                        val isDeselectingAll = state.selectedUris.isNotEmpty() && state.selectedUris.size >= photos.size
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier
+                                                .clip(CircleShape)
                                                 .clickable {
                                                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                                    if (hasSelection && state.selectedUris.size >= photos.size) {
+                                                    if (isDeselectingAll) {
                                                         viewModel.clearSelection()
                                                     } else {
                                                         viewModel.selectAll()
                                                     }
                                                 }
-                                                .padding(horizontal = 4.dp, vertical = 4.dp)
-                                        )
+                                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        ) {
+                                            Symbol(
+                                                symbol = if (isDeselectingAll) MiuixIcons.Symbol.Clear else MiuixIcons.Symbol.SelectAll,
+                                                contentDescription = null,
+                                                tint = MiuixTheme.colorScheme.primary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = stringResource(
+                                                    if (isDeselectingAll) {
+                                                        R.string.action_deselect_all
+                                                    } else {
+                                                        R.string.action_select_all
+                                                    }
+                                                ),
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MiuixTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -596,14 +614,29 @@ fun MainScreen(viewModel: MainViewModel) {
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     )
                                 }
-                                TextButton(
-                                    text = stringResource(R.string.action_start_convert),
+                                Button(
                                     onClick = { launchConversionWithOptionalNotifPrompt() },
                                     cornerRadius = 22.dp,
-                                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
                                     minHeight = 40.dp,
-                                    insideMargin = PaddingValues(horizontal = 22.dp, vertical = 8.dp)
-                                )
+                                    insideMargin = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Symbol(
+                                            symbol = MiuixIcons.Symbol.Compress,
+                                            contentDescription = null,
+                                            tint = MiuixTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.action_start_convert),
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MiuixTheme.colorScheme.onPrimary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -647,11 +680,12 @@ fun MainScreen(viewModel: MainViewModel) {
         originalHandling = state.settings.originalHandling,
         onTrashOriginals = { viewModel.requestTrashForSummary() },
         onOpenGallery = {
-            val outputUri = state.batchSummary?.succeededItems?.firstOrNull()?.outputUri
-            if (outputUri != null) {
+            val first = state.batchSummary?.succeededItems?.firstOrNull()
+            val outputUri = first?.outputUri
+            if (first != null && outputUri != null) {
                 try {
                     val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(outputUri, "image/heic")
+                        setDataAndType(outputUri, first.outputMimeType)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     context.startActivity(intent)
@@ -659,6 +693,12 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             }
         },
+        onCompareItem = { compareItem = it },
         onDismiss = { viewModel.dismissSummary() }
+    )
+
+    PhotoCompareDialog(
+        item = compareItem,
+        onDismiss = { compareItem = null }
     )
 }

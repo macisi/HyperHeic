@@ -110,26 +110,37 @@ object HeicGainmapMuxer {
                 null
             }
 
+            val baseColorTargetIds = base.items
+                .filter { it.itemId == base.primaryItemId || it.itemType == "hvc1" || it.itemType == "av01" || it.itemType == "grid" }
+                .map { it.itemId }
+                .toSet()
+
             val mergedIpma = mutableListOf<IpmaEntry>()
+            val seenBaseColorIds = mutableSetOf<Int>()
             for (entry in base.ipmaEntries) {
-                if (colrIndex != null && entry.itemId == base.primaryItemId) {
+                if (colrIndex != null && entry.itemId in baseColorTargetIds) {
                     val filtered = entry.associations.filterNot { assoc ->
                         isColrProperty(base.ipcoBoxes, assoc.propertyIndex)
                     }
                     mergedIpma.add(
-                        entry.copy(associations = filtered + PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                        entry.copy(associations = filtered + PropertyAssoc(essential = true, propertyIndex = colrIndex))
                     )
+                    seenBaseColorIds.add(entry.itemId)
                 } else {
                     mergedIpma.add(entry)
                 }
             }
-            if (colrIndex != null && mergedIpma.none { it.itemId == base.primaryItemId }) {
-                mergedIpma.add(
-                    IpmaEntry(
-                        itemId = base.primaryItemId,
-                        associations = listOf(PropertyAssoc(essential = false, propertyIndex = colrIndex))
-                    )
-                )
+            if (colrIndex != null) {
+                for (targetId in baseColorTargetIds) {
+                    if (targetId !in seenBaseColorIds) {
+                        mergedIpma.add(
+                            IpmaEntry(
+                                itemId = targetId,
+                                associations = listOf(PropertyAssoc(essential = true, propertyIndex = colrIndex))
+                            )
+                        )
+                    }
+                }
             }
             for (assoc in gain.ipmaEntries) {
                 mergedIpma.add(
@@ -141,13 +152,17 @@ object HeicGainmapMuxer {
                     )
                 )
             }
+            val tmapAssociations = buildList {
+                add(PropertyAssoc(essential = true, propertyIndex = ispeIndex))
+                add(PropertyAssoc(essential = false, propertyIndex = pixiIndex))
+                if (colrIndex != null) {
+                    add(PropertyAssoc(essential = true, propertyIndex = colrIndex))
+                }
+            }
             mergedIpma.add(
                 IpmaEntry(
                     itemId = tmapItemId,
-                    associations = listOf(
-                        PropertyAssoc(essential = true, propertyIndex = ispeIndex),
-                        PropertyAssoc(essential = false, propertyIndex = pixiIndex)
-                    )
+                    associations = tmapAssociations
                 )
             )
 
@@ -206,23 +221,32 @@ object HeicGainmapMuxer {
             updatedIpco.add(buildColrProfProperty(iccProfile))
             val colrIndex = updatedIpco.size
 
+            val targetIds = base.items
+                .filter { it.itemId == base.primaryItemId || it.itemType == "hvc1" || it.itemType == "av01" || it.itemType == "grid" }
+                .map { it.itemId }
+                .toSet()
+
+            val seenIds = mutableSetOf<Int>()
             val updatedIpma = base.ipmaEntries.map { entry ->
-                if (entry.itemId == base.primaryItemId) {
+                if (entry.itemId in targetIds) {
                     val filtered = entry.associations.filterNot { assoc ->
                         isColrProperty(base.ipcoBoxes, assoc.propertyIndex)
                     }
-                    entry.copy(associations = filtered + PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                    seenIds.add(entry.itemId)
+                    entry.copy(associations = filtered + PropertyAssoc(essential = true, propertyIndex = colrIndex))
                 } else {
                     entry
                 }
             }.toMutableList()
-            if (updatedIpma.none { it.itemId == base.primaryItemId }) {
-                updatedIpma.add(
-                    IpmaEntry(
-                        itemId = base.primaryItemId,
-                        associations = listOf(PropertyAssoc(essential = false, propertyIndex = colrIndex))
+            for (targetId in targetIds) {
+                if (targetId !in seenIds) {
+                    updatedIpma.add(
+                        IpmaEntry(
+                            itemId = targetId,
+                            associations = listOf(PropertyAssoc(essential = true, propertyIndex = colrIndex))
+                        )
                     )
-                )
+                }
             }
 
             val pitmBox = buildPitmBox(base.primaryItemId)

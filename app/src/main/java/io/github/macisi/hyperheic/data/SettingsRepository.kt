@@ -6,7 +6,9 @@ import androidx.core.content.edit
 import io.github.macisi.hyperheic.model.BatchConversionSummary
 import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.CumulativeStats
+import io.github.macisi.hyperheic.model.EncoderMode
 import io.github.macisi.hyperheic.model.OriginalHandling
+import io.github.macisi.hyperheic.model.OutputFormat
 import io.github.macisi.hyperheic.model.ResolutionPreset
 import io.github.macisi.hyperheic.model.SortOrder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,9 @@ class SettingsRepository(context: Context) {
             putBoolean(KEY_PRESERVE_COLOR_PROFILE, newSettings.preserveColorProfile)
             putBoolean(KEY_SKIP_MOTION_PHOTOS, newSettings.skipMotionPhotos)
             putString(KEY_SORT_ORDER, newSettings.sortOrder.name)
+            putString(KEY_OUTPUT_FORMAT, newSettings.outputFormat.name)
+            putString(KEY_ENCODER_MODE, newSettings.encoderMode.name)
+            putBoolean(KEY_SHOW_ADVANCED_SETTINGS, newSettings.showAdvancedSettings)
         }
     }
 
@@ -71,6 +76,14 @@ class SettingsRepository(context: Context) {
         val sortOrder = SortOrder.entries.firstOrNull { it.name == sortName }
             ?: SortOrder.DATE_DESC
 
+        val formatName = prefs.getString(KEY_OUTPUT_FORMAT, OutputFormat.HEIC.name)
+        val outputFormat = OutputFormat.entries.firstOrNull { it.name == formatName }
+            ?: OutputFormat.HEIC
+
+        val encoderName = prefs.getString(KEY_ENCODER_MODE, EncoderMode.HARDWARE_FAST.name)
+        val encoderMode = EncoderMode.entries.firstOrNull { it.name == encoderName }
+            ?: EncoderMode.HARDWARE_FAST
+
         return ConversionSettings(
             resolutionPreset = preset,
             customLongEdge = prefs.getInt(KEY_CUSTOM_LONG_EDGE, 4096).coerceIn(512, 16384),
@@ -81,7 +94,10 @@ class SettingsRepository(context: Context) {
             preserveUltraHdr = prefs.getBoolean(KEY_PRESERVE_ULTRA_HDR, true),
             preserveColorProfile = prefs.getBoolean(KEY_PRESERVE_COLOR_PROFILE, true),
             skipMotionPhotos = prefs.getBoolean(KEY_SKIP_MOTION_PHOTOS, true),
-            sortOrder = sortOrder
+            sortOrder = sortOrder,
+            outputFormat = outputFormat,
+            encoderMode = encoderMode,
+            showAdvancedSettings = prefs.getBoolean(KEY_SHOW_ADVANCED_SETTINGS, false)
         )
     }
 
@@ -105,6 +121,9 @@ class SettingsRepository(context: Context) {
         private const val KEY_PRESERVE_COLOR_PROFILE = "preserve_color_profile"
         private const val KEY_SKIP_MOTION_PHOTOS = "skip_motion_photos"
         private const val KEY_SORT_ORDER = "sort_order"
+        private const val KEY_OUTPUT_FORMAT = "output_format"
+        private const val KEY_ENCODER_MODE = "encoder_mode"
+        private const val KEY_SHOW_ADVANCED_SETTINGS = "show_advanced_settings"
         private const val KEY_TOTAL_COUNT = "total_converted_count"
         private const val KEY_TOTAL_ORIGINAL_BYTES = "total_original_bytes"
         private const val KEY_TOTAL_OUTPUT_BYTES = "total_output_bytes"

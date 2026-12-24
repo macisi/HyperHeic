@@ -23,6 +23,22 @@ enum class SortOrder {
     SIZE_DESC
 }
 
+enum class OutputFormat(val extension: String, val mimeType: String) {
+    HEIC(extension = "heic", mimeType = "image/heic"),
+    AVIF_10BIT(extension = "avif", mimeType = "image/avif")
+}
+
+enum class EncoderMode {
+    HARDWARE_FAST,
+    SOFTWARE_HQ
+}
+
+enum class QualityScenario {
+    QUALITY_FIRST,
+    BALANCED,
+    COMPACT
+}
+
 data class ConversionSettings(
     val resolutionPreset: ResolutionPreset = ResolutionPreset.TARGET_4K,
     val customLongEdge: Int = 4096,
@@ -33,8 +49,48 @@ data class ConversionSettings(
     val preserveUltraHdr: Boolean = true,
     val preserveColorProfile: Boolean = true,
     val skipMotionPhotos: Boolean = true,
-    val sortOrder: SortOrder = SortOrder.DATE_DESC
-)
+    val sortOrder: SortOrder = SortOrder.DATE_DESC,
+    val outputFormat: OutputFormat = OutputFormat.HEIC,
+    val encoderMode: EncoderMode = EncoderMode.HARDWARE_FAST,
+    val showAdvancedSettings: Boolean = false
+) {
+    fun detectScenario(): QualityScenario? = when {
+        outputFormat == OutputFormat.HEIC &&
+            resolutionPreset == ResolutionPreset.ORIGINAL &&
+            quality == 92 &&
+            encoderMode == EncoderMode.HARDWARE_FAST -> QualityScenario.QUALITY_FIRST
+        outputFormat == OutputFormat.HEIC &&
+            resolutionPreset == ResolutionPreset.TARGET_4K &&
+            quality == 90 &&
+            encoderMode == EncoderMode.HARDWARE_FAST -> QualityScenario.BALANCED
+        outputFormat == OutputFormat.HEIC &&
+            resolutionPreset == ResolutionPreset.TARGET_4K &&
+            quality == 82 &&
+            encoderMode == EncoderMode.HARDWARE_FAST -> QualityScenario.COMPACT
+        else -> null
+    }
+
+    fun applyScenario(scenario: QualityScenario): ConversionSettings = when (scenario) {
+        QualityScenario.QUALITY_FIRST -> copy(
+            outputFormat = OutputFormat.HEIC,
+            resolutionPreset = ResolutionPreset.ORIGINAL,
+            quality = 92,
+            encoderMode = EncoderMode.HARDWARE_FAST
+        )
+        QualityScenario.BALANCED -> copy(
+            outputFormat = OutputFormat.HEIC,
+            resolutionPreset = ResolutionPreset.TARGET_4K,
+            quality = 90,
+            encoderMode = EncoderMode.HARDWARE_FAST
+        )
+        QualityScenario.COMPACT -> copy(
+            outputFormat = OutputFormat.HEIC,
+            resolutionPreset = ResolutionPreset.TARGET_4K,
+            quality = 82,
+            encoderMode = EncoderMode.HARDWARE_FAST
+        )
+    }
+}
 
 data class CumulativeStats(
     val totalConvertedCount: Int = 0,

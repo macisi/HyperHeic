@@ -36,9 +36,11 @@ import androidx.compose.ui.unit.sp
 import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.model.BatchConversionSummary
+import io.github.macisi.hyperheic.model.EncoderMode
 import io.github.macisi.hyperheic.model.HdrStatus
 import io.github.macisi.hyperheic.model.ItemConversionResult
 import io.github.macisi.hyperheic.model.OriginalHandling
+import io.github.macisi.hyperheic.model.OutputFormat
 import io.github.macisi.hyperheic.service.ConversionProgress
 import io.github.macisi.hyperheic.ui.theme.ApplyHyperDialogWindowBlur
 import io.github.macisi.hyperheic.ui.theme.HyperAmber8K
@@ -59,6 +61,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.MotionPhoto
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
+import top.yukonga.miuix.kmp.icon.symbol.VerticalSplit
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -139,6 +142,7 @@ fun BatchSummaryDialog(
     originalHandling: OriginalHandling,
     onTrashOriginals: () -> Unit,
     onOpenGallery: () -> Unit,
+    onCompareItem: (ItemConversionResult) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val active = summary ?: return
@@ -175,7 +179,8 @@ fun BatchSummaryDialog(
                     .background(
                         (when {
                             hasSuccess -> HyperGreenSavings
-                            active.skippedMotionCount > 0 && active.failedCount == 0 -> HyperAmber8K
+                            active.failedCount == 0 && active.skippedMotionCount > 0 && active.skippedLargerCount == 0 -> HyperAmber8K
+                            active.failedCount == 0 && active.skippedLargerCount > 0 -> MiuixTheme.colorScheme.primary
                             else -> HyperRedError
                         }).copy(alpha = 0.13f)
                     ),
@@ -184,13 +189,15 @@ fun BatchSummaryDialog(
                 Symbol(
                     symbol = when {
                         hasSuccess -> MiuixIcons.Symbol.Ok
-                        active.skippedMotionCount > 0 && active.failedCount == 0 -> MiuixIcons.Symbol.MotionPhoto
+                        active.failedCount == 0 && active.skippedMotionCount > 0 && active.skippedLargerCount == 0 -> MiuixIcons.Symbol.MotionPhoto
+                        active.failedCount == 0 && active.skippedLargerCount > 0 -> MiuixIcons.Symbol.Ok
                         else -> MiuixIcons.Symbol.Error1
                     },
                     contentDescription = null,
                     tint = when {
                         hasSuccess -> HyperGreenSavings
-                        active.skippedMotionCount > 0 && active.failedCount == 0 -> HyperAmber8K
+                        active.failedCount == 0 && active.skippedMotionCount > 0 && active.skippedLargerCount == 0 -> HyperAmber8K
+                        active.failedCount == 0 && active.skippedLargerCount > 0 -> MiuixTheme.colorScheme.primary
                         else -> HyperRedError
                     },
                     modifier = Modifier.size(24.dp)
@@ -208,6 +215,16 @@ fun BatchSummaryDialog(
                 color = MiuixTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
+
+            if (!hasSuccess && active.failedCount == 0 && active.skippedLargerCount > 0) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.summary_all_optimal),
+                    fontSize = 12.5.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center
+                )
+            }
 
             if (hasSuccess) {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -263,11 +280,15 @@ fun BatchSummaryDialog(
                         outText
                     )
                 }
-                val metaLine = if (active.skippedMotionCount > 0) {
-                    "$baseMeta ${stringResource(R.string.summary_meta_skipped, active.skippedMotionCount)}"
-                } else {
-                    baseMeta
-                }
+                val metaLine = buildList {
+                    add(baseMeta)
+                    if (active.skippedMotionCount > 0) {
+                        add(stringResource(R.string.summary_meta_skipped, active.skippedMotionCount))
+                    }
+                    if (active.skippedLargerCount > 0) {
+                        add(stringResource(R.string.summary_meta_skipped_larger, active.skippedLargerCount))
+                    }
+                }.joinToString(" ")
                 Text(
                     text = metaLine,
                     fontSize = 12.sp,
@@ -312,7 +333,10 @@ fun BatchSummaryDialog(
                     .heightIn(max = 188.dp)
             ) {
                 itemsIndexed(active.results) { idx, item ->
-                    ResultRow(item)
+                    ResultRow(
+                        item = item,
+                        onCompare = { onCompareItem(item) }
+                    )
                     if (idx < active.results.lastIndex) {
                         HorizontalDivider(
                             thickness = 0.5.dp,
@@ -404,10 +428,21 @@ private fun DialogCapsuleButton(
 }
 
 @Composable
-private fun ResultRow(item: ItemConversionResult) {
+private fun ResultRow(
+    item: ItemConversionResult,
+    onCompare: () -> Unit
+) {
+    val canCompare = item.success && item.outputUri != null
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (canCompare) {
+                    Modifier.clickable(onClick = onCompare)
+                } else {
+                    Modifier
+                }
+            )
             .padding(vertical = 10.dp)
     ) {
         Row(
@@ -441,6 +476,13 @@ private fun ResultRow(item: ItemConversionResult) {
                         contentColor = HyperAmber8K
                     )
                 }
+                item.skippedLargerOutput -> {
+                    StatusChip(
+                        text = stringResource(R.string.badge_skipped_larger),
+                        containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                }
                 else -> {
                     Symbol(
                         symbol = MiuixIcons.Symbol.Error1,
@@ -466,38 +508,94 @@ private fun ResultRow(item: ItemConversionResult) {
                     overflow = TextOverflow.Ellipsis
                 )
                 if (item.exifPreserved ||
+                    item.outputFormat == OutputFormat.AVIF_10BIT ||
+                    item.encoderMode == EncoderMode.SOFTWARE_HQ ||
                     item.colorProfilePreserved ||
                     item.hdrStatus == HdrStatus.PRESERVED_ISO_21496 ||
-                    item.hdrStatus == HdrStatus.FALLBACK_TO_SDR
+                    item.hdrStatus == HdrStatus.FALLBACK_TO_SDR ||
+                    canCompare
                 ) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (item.exifPreserved) {
-                            StatusChip(
-                                text = stringResource(R.string.pill_exif),
-                                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            if (item.outputFormat == OutputFormat.AVIF_10BIT) {
+                                StatusChip(
+                                    text = if (item.highBitDepth10) {
+                                        stringResource(R.string.badge_avif_10bit)
+                                    } else {
+                                        stringResource(R.string.badge_avif_8bit)
+                                    },
+                                    containerColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    contentColor = MiuixTheme.colorScheme.primary
+                                )
+                            }
+                            if (item.encoderMode == EncoderMode.SOFTWARE_HQ) {
+                                StatusChip(
+                                    text = stringResource(R.string.badge_sw_hq),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MiuixTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (item.exifPreserved) {
+                                StatusChip(
+                                    text = stringResource(R.string.pill_exif),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                )
+                            }
+                            if (item.colorProfilePreserved) {
+                                StatusChip(
+                                    text = stringResource(R.string.badge_p3_ok),
+                                    containerColor = HyperGreenSavings.copy(alpha = 0.12f),
+                                    contentColor = HyperGreenSavings
+                                )
+                            }
+                            when (item.hdrStatus) {
+                                HdrStatus.PRESERVED_ISO_21496 -> StatusChip(
+                                    text = stringResource(R.string.badge_hdr_ok),
+                                    containerColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    contentColor = MiuixTheme.colorScheme.primary
+                                )
+                                HdrStatus.FALLBACK_TO_SDR -> StatusChip(
+                                    text = stringResource(R.string.badge_hdr_fallback),
+                                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                )
+                                else -> Unit
+                            }
                         }
-                        if (item.colorProfilePreserved) {
-                            StatusChip(
-                                text = stringResource(R.string.badge_p3_ok),
-                                containerColor = HyperGreenSavings.copy(alpha = 0.12f),
-                                contentColor = HyperGreenSavings
-                            )
-                        }
-                        when (item.hdrStatus) {
-                            HdrStatus.PRESERVED_ISO_21496 -> StatusChip(
-                                text = stringResource(R.string.badge_hdr_ok),
-                                containerColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                contentColor = MiuixTheme.colorScheme.primary
-                            )
-                            HdrStatus.FALLBACK_TO_SDR -> StatusChip(
-                                text = stringResource(R.string.badge_hdr_fallback),
-                                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                            else -> Unit
+
+                        if (canCompare) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onCompare)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Symbol(
+                                        symbol = MiuixIcons.Symbol.VerticalSplit,
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.primary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = stringResource(R.string.action_compare),
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MiuixTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -507,6 +605,14 @@ private fun ResultRow(item: ItemConversionResult) {
                     text = item.errorMessage ?: stringResource(R.string.error_skipped_motion_photo),
                     fontSize = 11.5.sp,
                     color = HyperAmber8K,
+                    maxLines = 2
+                )
+            }
+            item.skippedLargerOutput -> {
+                Text(
+                    text = item.errorMessage ?: stringResource(R.string.error_skipped_larger_fallback),
+                    fontSize = 11.5.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 2
                 )
             }

@@ -22,6 +22,7 @@
     <string name="action_trash_originals_short">Move to Trash</string>
     <string name="action_keep_originals">Keep originals</string>
     <string name="action_open_gallery">Open in Gallery</string>
+    <string name="action_compare">Compare</string>
 
     <!-- Stats Card -->
     <string name="stats_title">Total space saved</string>
@@ -31,7 +32,9 @@
     <string name="pill_trash">Trash originals</string>
     <string name="pill_keep">Keep originals</string>
     <string name="pill_exif">EXIF</string>
+    <string name="pill_no_exif">No EXIF</string>
     <string name="pill_hdr">Ultra HDR</string>
+    <string name="pill_no_hdr">SDR</string>
     <string name="pill_p3">Display P3</string>
     <string name="pill_srgb">sRGB</string>
     <string name="pill_motion_guard">Live Guard</string>
@@ -45,12 +48,14 @@
     <string name="sort_date">Newest</string>
     <string name="sort_size">Largest</string>
 
-    <string name="preset_4k">4K (4096px)</string>
-    <string name="preset_half" formatted="false">50% scale</string>
-    <string name="preset_original">Original size</string>
+    <string name="preset_4k">4K HD (Recommended)</string>
+    <string name="preset_half" formatted="false">Half size (50%)</string>
+    <string name="preset_half_short" formatted="false">50%</string>
+    <string name="preset_original">Keep original size</string>
+    <string name="preset_original_short">Orig</string>
     <string name="preset_custom">Custom edge</string>
 
-    <string name="original_trash">Move to Trash</string>
+    <string name="original_trash">Move to Trash (30-day recovery)</string>
     <string name="original_keep">Keep originals</string>
 
     <!-- Photo Grid & Empty States -->
@@ -86,30 +91,82 @@
 
     <!-- Settings Sheet -->
     <string name="settings_title">Conversion settings</string>
+    <string name="settings_group_scenario">Quick scenarios</string>
+    <string name="scenario_quality_title">Full-res HQ</string>
+    <string name="scenario_quality_sub">All pixels · Crop-ready</string>
+    <string name="scenario_quality_hint">Orig · 92</string>
+    <string name="scenario_balanced_title">Balanced</string>
+    <string name="scenario_balanced_sub" formatted="false">Save 85%+ · Daily</string>
+    <string name="scenario_balanced_hint">4K · 90</string>
+    <string name="scenario_compact_title">Max savings</string>
+    <string name="scenario_compact_sub" formatted="false">Save 90%+ · Cleanup</string>
+    <string name="scenario_compact_hint">4K · 82</string>
+    <string name="scenario_custom_badge">Custom</string>
+
+    <string name="settings_group_everyday">Everyday</string>
+    <string name="settings_group_pro">Pro &amp; imaging options</string>
+    <string name="pro_sum_sw">HQ SW</string>
+    <string name="pro_sum_hw">HW fast</string>
+    <string name="pro_sum_live">Live guard</string>
+    <string name="pro_sum_keep">Keep %1$s</string>
+
+    <string name="quality_label_archival">%1$d · Archival</string>
+    <string name="quality_label_high_bitrate">%1$d · High bitrate</string>
+    <string name="quality_label_near_lossless">%1$d · Near-lossless</string>
+    <string name="quality_label_balanced">%1$d · Balanced</string>
+    <string name="quality_label_compact">%1$d · Compact</string>
+
+    <string name="settings_format_title">Output format</string>
+    <string name="settings_format_summary">HEIC has the best Xiaomi Gallery &amp; WeChat compatibility; AVIF is experimental full-range encoding</string>
+    <string name="format_heic">HEIC (Recommended)</string>
+    <string name="format_avif_10bit">AVIF (Exp.)</string>
+
+    <string name="settings_encoder_title">Encoder mode</string>
+    <string name="settings_encoder_summary">Software HQ preserves finer shadow grain and textures (slower on 8K)</string>
+    <string name="encoder_hardware_fast">Hardware (Fast)</string>
+    <string name="encoder_software_hq">High fidelity (Software)</string>
+
+    <string name="badge_avif_10bit">AVIF</string>
+    <string name="badge_avif_8bit">AVIF</string>
+    <string name="badge_sw_hq">HQ</string>
+
+    <string name="compare_mode_curtain">Split</string>
+    <string name="compare_mode_hold">Hold orig</string>
+    <string name="compare_loading">Loading full-res preview…</string>
+    <string name="compare_load_failed">Could not decode preview for comparison</string>
+    <string name="compare_label_original">JPEG %1$s</string>
+    <string name="compare_computing_metrics">Evaluating quality…</string>
+    <string name="compare_quality_headline">Quality: %1$s</string>
+    <string name="quality_tier_near_lossless">Near-lossless</string>
+    <string name="quality_tier_high">High fidelity</string>
+    <string name="quality_tier_balanced">Balanced</string>
+
     <string name="settings_group_output">Output &amp; Quality</string>
     <string name="settings_group_storage">Originals &amp; Metadata</string>
     <string name="settings_group_about">About &amp; Privacy</string>
-    <string name="settings_resolution_title">Resolution preset</string>
+    <string name="settings_resolution_title">Photo size</string>
     <string name="settings_custom_edge_title">Custom long edge</string>
     <string name="settings_custom_edge_hint">Exact pixels (512–16384)</string>
-    <string name="settings_quality_title">HEIC quality</string>
-    <string name="settings_quality_summary" formatted="false">88–92 recommended: near-lossless visual quality with 60–85% smaller files</string>
+    <string name="settings_quality_title">Compression quality</string>
+    <string name="settings_quality_summary" formatted="false">Higher keeps finer detail; 88–92 is the sweet spot for almost lossless viewing</string>
+    <string name="settings_quality_resize_hint">Resizing to %1$s first; pick Keep original size to preserve all pixels</string>
     <string name="settings_original_handling_title">After conversion</string>
-    <string name="settings_original_handling_summary">Sets the primary button on the summary dialog; Trash uses system confirmation and is recoverable in Xiaomi Gallery</string>
-    <string name="settings_preserve_exif_title">Preserve full EXIF &amp; timeline</string>
-    <string name="settings_preserve_exif_summary">Keeps camera/Leica MakerNote, GPS, and capture timestamp</string>
+    <string name="settings_original_handling_summary">Sets the primary button on completion; Trash requires system confirmation and stays recoverable</string>
+    <string name="settings_preserve_exif_title">Keep shot info &amp; timeline</string>
+    <string name="settings_preserve_exif_summary">Preserves camera/Leica tags (EXIF), GPS location, and original capture date</string>
     <string name="settings_preserve_folder_title">Save to original folder</string>
-    <string name="settings_preserve_folder_summary">Writes alongside source (e.g. DCIM/Camera) using the same filename prefix</string>
-    <string name="settings_preserve_color_title">Preserve Display P3 wide gamut</string>
-    <string name="settings_preserve_color_summary">Injects source ICC color profile into HEIC to avoid desaturated Leica tones</string>
-    <string name="settings_skip_motion_title">Protect Motion Photos (Live)</string>
-    <string name="settings_skip_motion_summary">Automatically skips JPEGs with embedded MP4 video so moving moments are not lost</string>
-    <string name="settings_preserve_hdr_title">Preserve Ultra HDR gainmap</string>
-    <string name="settings_preserve_hdr_summary">Experimental ISO 21496-1 tmap muxing on Android 14+; safely falls back to SDR</string>
+    <string name="settings_preserve_folder_summary">Writes alongside source (e.g. DCIM/Camera) with the same filename prefix</string>
+    <string name="settings_preserve_color_title">Keep vivid colors</string>
+    <string name="settings_preserve_color_summary">Embeds Display P3 wide-gamut ICC so Leica tones never look washed out</string>
+    <string name="settings_skip_motion_title">Protect Live Photos</string>
+    <string name="settings_skip_motion_summary">Automatically skips Motion Photos with embedded video so moving clips stay safe</string>
+    <string name="settings_preserve_hdr_title">Keep HDR highlights</string>
+    <string name="settings_preserve_hdr_summary">Preserves Ultra HDR gainmap (ISO 21496-1) on Android 14+; safely falls back to SDR</string>
     <string name="settings_preserve_hdr_unsupported">Requires Android 14 or newer on this device</string>
     <string name="about_version_title">HyperHeic %1$s</string>
     <string name="about_privacy_summary" formatted="false">100% offline processing · Zero INTERNET permission · Apache-2.0 open source</string>
     <string name="about_watermark_note">Note: Proprietary editable Xiaomi/Leica Gallery watermarks cannot be migrated losslessly. Keep originals if you still edit frames in Gallery.</string>
+    <string name="about_postprocess_note">Tip: 8-bit HEIC is ideal for archiving finished shots; keep originals or RAW for heavy Lightroom grading.</string>
 
     <!-- Notifications & Super Island -->
     <string name="notif_channel_progress_name">Conversion progress</string>
@@ -132,6 +189,8 @@
     <string name="summary_meta_line">%1$d converted · %2$s → %3$s</string>
     <string name="summary_meta_line_with_fail">%1$d ok, %2$d failed · %3$s → %4$s</string>
     <string name="summary_meta_skipped">· %1$d Live skipped</string>
+    <string name="summary_meta_skipped_larger">· %1$d optimal skipped</string>
+    <string name="summary_all_optimal">Originals are already optimal — nothing converted</string>
     <string name="toast_trashed_title">Moved %1$d originals to Trash</string>
     <string name="toast_trashed_subtitle">Freed %1$s · %2$d%% saved</string>
     <string name="toast_saved_title">Saved %1$d HEIC photos</string>
@@ -141,9 +200,12 @@
     <string name="toast_select_skipped_title">Selected %1$d photos</string>
     <string name="toast_select_skipped_subtitle">Skipped %1$d Live / converted items</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
-    <string name="badge_hdr_fallback">Fallback SDR</string>
+    <string name="badge_hdr_fallback">Standard SDR</string>
+    <string name="badge_skipped_larger">Original smaller</string>
     <string name="error_convert_failed">Conversion failed</string>
     <string name="error_skipped_motion_photo">Skipped to protect embedded Motion Photo video</string>
+    <string name="error_skipped_larger_output">Output %1$s ≥ original %2$s — skipped to keep original</string>
+    <string name="error_skipped_larger_fallback">Output not smaller — skipped to keep original</string>
 
     <!-- Messages & Converter Errors -->
     <string name="msg_scan_failed">Scan failed: %1$s</string>

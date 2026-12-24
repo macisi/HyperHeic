@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Gainmap
 import android.graphics.ImageDecoder
+import android.graphics.ImageFormat
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -12,11 +13,15 @@ import android.os.StatFs
 import android.provider.MediaStore
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
+import androidx.heifwriter.AvifWriter
+import androidx.heifwriter.EncoderPreference
 import androidx.heifwriter.HeifWriter
 import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.model.ConversionSettings
+import io.github.macisi.hyperheic.model.EncoderMode
 import io.github.macisi.hyperheic.model.HdrStatus
 import io.github.macisi.hyperheic.model.ItemConversionResult
+import io.github.macisi.hyperheic.model.OutputFormat
 import io.github.macisi.hyperheic.model.PhotoItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,10 +46,11 @@ class HeicConverter(private val context: Context) {
     suspend fun convert(source: PhotoItem, settings: ConversionSettings): ItemConversionResult =
         withContext(Dispatchers.IO) {
             val runId = UUID.randomUUID().toString().take(8)
-            val tempBaseFile = File(context.cacheDir, "heic_base_$runId.heic")
-            val tempColorFile = File(context.cacheDir, "heic_colr_$runId.heic")
-            val tempGainmapFile = File(context.cacheDir, "heic_gm_$runId.heic")
-            val tempHdrFile = File(context.cacheDir, "heic_hdr_$runId.heic")
+            val ext = settings.outputFormat.extension
+            val tempBaseFile = File(context.cacheDir, "out_base_$runId.$ext")
+            val tempColorFile = File(context.cacheDir, "out_colr_$runId.$ext")
+            val tempGainmapFile = File(context.cacheDir, "out_gm_$runId.$ext")
+            val tempHdrFile = File(context.cacheDir, "out_hdr_$runId.$ext")
 
             var decodedBitmap: Bitmap? = null
             var argbBitmap: Bitmap? = null
@@ -99,7 +105,7 @@ class HeicConverter(private val context: Context) {
                     targetH = h
                     decoder.setTargetSize(w, h)
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    decoder.isMutableRequired = false
+                    decoder.isMutableRequired = true
                 }
 
                 if (targetW <= 0 || targetH <= 0) {
@@ -131,11 +137,13 @@ class HeicConverter(private val context: Context) {
                     null
                 }
 
-                encodeHeicFile(
+                val used10Bit = encodeImageFile(
                     bitmap = argbBitmap,
                     outputFile = tempBaseFile,
                     quality = settings.quality.coerceIn(60, 98),
-                    exifBytes = patchedExif
+                    exifBytes = patchedExif,
+                    format = settings.outputFormat,
+                    encoderMode = settings.encoderMode
                 )
 
                 // Release full-size primary bitmap immediately to minimize peak RAM (Fair Memory)
@@ -167,14 +175,16 @@ class HeicConverter(private val context: Context) {
                         val gmNormalized = normalizeBitmapForHeif(gmContents, gmW, gmH)
                         gainmapArgbBitmap = gmNormalized
 
-                        encodeHeicFile(
+                        encodeImageFile(
                             bitmap = gmNormalized,
                             outputFile = tempGainmapFile,
                             quality = 85,
-                            exifBytes = null
+                            exifBytes = null,
+                            format = settings.outputFormat,
+                            encoderMode = EncoderMode.HARDWARE_FAST
                         )
 
-                        // Free gainmap bitmap before reading HEIC containers into memory
+                        // Free gainmap bitmap before reading containers into memory
                         if (!gmNormalized.isRecycled) {
                             gmNormalized.recycle()
                         }
@@ -212,11 +222,10 @@ class HeicConverter(private val context: Context) {
                         ) ?: return@runCatching false
 
                         tempHdrFile.writeBytes(merged)
-                        if (validateHeicWithGainmap(tempHdrFile, targetW, targetH)) {
+                        if (validateImageWithGainmap(tempHdrFile, targetW, targetH)) {
                             colorProfilePreserved = iccProfileBytes != null
                             true
                         } else if (iccProfileBytes != null) {
-                            // Retry HDR muxing without ICC colr in case vendor decoder dislikes colr+tmap
                             val mergedNoIcc = HeicGainmapMuxer.mergeBaseAndGainmap(
                                 baseHeic = baseBytes,
                                 gainmapHeic = gainBytes,
@@ -227,7 +236,7 @@ class HeicConverter(private val context: Context) {
                             ) ?: return@runCatching false
                             tempHdrFile.writeBytes(mergedNoIcc)
                             colorProfilePreserved = false
-                            validateHeicWithGainmap(tempHdrFile, targetW, targetH)
+                            validateImageWithGainmap(tempHdrFile, targetW, targetH)
                         } else {
                             false
                         }
@@ -250,7 +259,7 @@ class HeicConverter(private val context: Context) {
                             iccProfile = iccProfileBytes
                         ) ?: return@runCatching false
                         tempColorFile.writeBytes(withIcc)
-                        validateHeicFile(tempColorFile, targetW, targetH)
+                        validateImageFile(tempColorFile, targetW, targetH)
                     }.getOrDefault(false)
                     if (colrOk) {
                         finalFile = tempColorFile
@@ -258,17 +267,38 @@ class HeicConverter(private val context: Context) {
                     }
                 }
 
-                if (!validateHeicFile(finalFile, targetW, targetH)) {
+                if (!validateImageFile(finalFile, targetW, targetH)) {
                     throw IllegalStateException(context.getString(R.string.error_verify_failed))
                 }
 
-                val outputDisplayName = buildOutputName(source.displayName)
-                val targetRelativePath = resolveOutputFolder(source.relativePath, settings.preserveOriginalFolder)
                 val outputSizeBytes = finalFile.length()
+                if (source.sizeBytes > 0L && outputSizeBytes >= source.sizeBytes) {
+                    return@withContext ItemConversionResult(
+                        source = source,
+                        success = false,
+                        outputWidth = targetW,
+                        outputHeight = targetH,
+                        outputSizeBytes = outputSizeBytes,
+                        skippedLargerOutput = true,
+                        outputFormat = settings.outputFormat,
+                        encoderMode = settings.encoderMode,
+                        highBitDepth10 = used10Bit,
+                        outputMimeType = settings.outputFormat.mimeType,
+                        errorMessage = context.getString(
+                            R.string.error_skipped_larger_output,
+                            FormatUtils.formatSize(outputSizeBytes),
+                            FormatUtils.formatSize(source.sizeBytes)
+                        )
+                    )
+                }
+
+                val outputDisplayName = buildOutputName(source.displayName, settings.outputFormat)
+                val targetRelativePath = resolveOutputFolder(source.relativePath, settings.preserveOriginalFolder)
 
                 val outputUri = commitToMediaStore(
                     file = finalFile,
                     displayName = outputDisplayName,
+                    mimeType = settings.outputFormat.mimeType,
                     relativePath = targetRelativePath,
                     dateTakenMs = resolvedDateTakenMs
                 )
@@ -283,12 +313,18 @@ class HeicConverter(private val context: Context) {
                     outputSizeBytes = outputSizeBytes,
                     exifPreserved = patchedExif != null,
                     hdrStatus = hdrStatus,
-                    colorProfilePreserved = colorProfilePreserved && headerInfo.isDisplayP3
+                    colorProfilePreserved = colorProfilePreserved && headerInfo.isDisplayP3,
+                    outputFormat = settings.outputFormat,
+                    encoderMode = settings.encoderMode,
+                    highBitDepth10 = used10Bit,
+                    outputMimeType = settings.outputFormat.mimeType
                 )
             } catch (e: Throwable) {
                 ItemConversionResult(
                     source = source,
                     success = false,
+                    outputFormat = settings.outputFormat,
+                    encoderMode = settings.encoderMode,
                     errorMessage = e.message ?: e.javaClass.simpleName
                 )
             } finally {
@@ -344,15 +380,59 @@ class HeicConverter(private val context: Context) {
         return argb
     }
 
-    private fun encodeHeicFile(
+    private fun buildEncoderPreference(encoderMode: EncoderMode): EncoderPreference {
+        val type = when (encoderMode) {
+            EncoderMode.HARDWARE_FAST -> EncoderPreference.HARDWARE_ENCODER_PREFERRED
+            EncoderMode.SOFTWARE_HQ -> EncoderPreference.SOFTWARE_ENCODER_PREFERRED
+        }
+        return EncoderPreference.Builder()
+            .setEncoderType(type)
+            .setBitrateMode(EncoderPreference.CONSTANT_QUALITY_MODE_PREFERRED)
+            .build()
+    }
+
+    /**
+     * Encodes [bitmap] via HeifWriter (HEIC) or AvifWriter (full-range 8-bit AVIF)
+     * using `INPUT_MODE_BUFFER` + full-range BT.601 YUV420 (`pc` 0..255) so colors
+     * and black/white levels match Xiaomi native camera HEIC without TV-range shift.
+     * Falls back to `INPUT_MODE_BITMAP` only if buffer mode fails on an unusual device.
+     */
+    private fun encodeImageFile(
         bitmap: Bitmap,
         outputFile: File,
         quality: Int,
-        exifBytes: ByteArray?
-    ) {
+        exifBytes: ByteArray?,
+        format: OutputFormat,
+        encoderMode: EncoderMode
+    ): Boolean {
         val width = bitmap.width
         val height = bitmap.height
         val gridEnabled = width > 512 || height > 512
+        val preference = buildEncoderPreference(encoderMode)
+        val timeoutMs = if (encoderMode == EncoderMode.SOFTWARE_HQ) 30_000L else 20_000L
+
+        val canUseBuffer = width >= 2 && height >= 2 && width % 2 == 0 && height % 2 == 0 &&
+            bitmap.config == Bitmap.Config.ARGB_8888
+
+        if (canUseBuffer) {
+            val yuvBytes = YuvConverter.bitmapToFullRangeI420(bitmap)
+            try {
+                if (format == OutputFormat.AVIF_10BIT) {
+                    encodeAvifBuffer(width, height, yuvBytes, outputFile, quality, gridEnabled, exifBytes, preference, timeoutMs)
+                } else {
+                    encodeHeicBuffer(width, height, yuvBytes, outputFile, quality, gridEnabled, exifBytes, preference, timeoutMs)
+                }
+                return false
+            } catch (_: Throwable) {
+                outputFile.delete()
+            }
+        }
+
+        // Safe fallback to bitmap input mode if buffer mode is rejected by device encoder
+        if (format == OutputFormat.AVIF_10BIT) {
+            encodeAvifBitmapFallback(bitmap, outputFile, quality, gridEnabled, exifBytes, preference, timeoutMs)
+            return false
+        }
 
         val writer = HeifWriter.Builder(
             outputFile.absolutePath,
@@ -364,6 +444,7 @@ class HeicConverter(private val context: Context) {
             .setGridEnabled(gridEnabled)
             .setMaxImages(1)
             .setPrimaryIndex(0)
+            .setEncoderPreference(preference)
             .build()
 
         try {
@@ -372,13 +453,123 @@ class HeicConverter(private val context: Context) {
             if (exifBytes != null && exifBytes.size > 6) {
                 writer.addExifData(0, exifBytes, 0, exifBytes.size)
             }
-            writer.stop(15_000)
+            writer.stop(timeoutMs)
+        } finally {
+            (writer as AutoCloseable).close()
+        }
+        return false
+    }
+
+    private fun encodeHeicBuffer(
+        width: Int,
+        height: Int,
+        yuvBytes: ByteArray,
+        outputFile: File,
+        quality: Int,
+        gridEnabled: Boolean,
+        exifBytes: ByteArray?,
+        preference: EncoderPreference,
+        timeoutMs: Long
+    ) {
+        val writer = HeifWriter.Builder(
+            outputFile.absolutePath,
+            width,
+            height,
+            HeifWriter.INPUT_MODE_BUFFER
+        )
+            .setQuality(quality)
+            .setGridEnabled(gridEnabled)
+            .setMaxImages(1)
+            .setPrimaryIndex(0)
+            .setEncoderPreference(preference)
+            .build()
+
+        try {
+            writer.start()
+            writer.addYuvBuffer(ImageFormat.YUV_420_888, yuvBytes)
+            if (exifBytes != null && exifBytes.size > 6) {
+                writer.addExifData(0, exifBytes, 0, exifBytes.size)
+            }
+            writer.stop(timeoutMs)
         } finally {
             (writer as AutoCloseable).close()
         }
     }
 
-    private fun validateHeicFile(file: File, expectedW: Int, expectedH: Int): Boolean {
+    private fun encodeAvifBuffer(
+        width: Int,
+        height: Int,
+        yuvBytes: ByteArray,
+        outputFile: File,
+        quality: Int,
+        gridEnabled: Boolean,
+        exifBytes: ByteArray?,
+        preference: EncoderPreference,
+        timeoutMs: Long
+    ) {
+        // Keep highBitDepthEnabled = false to avoid EncoderBase forcing BT.2020 + ST2084 PQ HDR10
+        val writer = AvifWriter.Builder(
+            outputFile.absolutePath,
+            width,
+            height,
+            AvifWriter.INPUT_MODE_BUFFER
+        )
+            .setQuality(quality)
+            .setGridEnabled(gridEnabled)
+            .setMaxImages(1)
+            .setPrimaryIndex(0)
+            .setHighBitDepthEnabled(false)
+            .setEncoderPreference(preference)
+            .build()
+
+        try {
+            writer.start()
+            writer.addYuvBuffer(ImageFormat.YUV_420_888, yuvBytes)
+            if (exifBytes != null && exifBytes.size > 6) {
+                writer.addExifData(0, exifBytes, 0, exifBytes.size)
+            }
+            writer.stop(timeoutMs)
+        } finally {
+            (writer as AutoCloseable).close()
+        }
+    }
+
+    private fun encodeAvifBitmapFallback(
+        bitmap: Bitmap,
+        outputFile: File,
+        quality: Int,
+        gridEnabled: Boolean,
+        exifBytes: ByteArray?,
+        preference: EncoderPreference,
+        timeoutMs: Long
+    ) {
+        val writer = AvifWriter.Builder(
+            outputFile.absolutePath,
+            bitmap.width,
+            bitmap.height,
+            AvifWriter.INPUT_MODE_BITMAP
+        )
+            .setQuality(quality)
+            .setGridEnabled(gridEnabled)
+            .setMaxImages(1)
+            .setPrimaryIndex(0)
+            .setHighBitDepthEnabled(false)
+            .setEncoderPreference(preference)
+            .build()
+
+        try {
+            writer.start()
+            writer.addBitmap(bitmap)
+            if (exifBytes != null && exifBytes.size > 6) {
+                writer.addExifData(0, exifBytes, 0, exifBytes.size)
+            }
+            writer.stop(timeoutMs)
+        } finally {
+            (writer as AutoCloseable).close()
+        }
+    }
+
+    private fun validateImageFile(file: File, expectedW: Int, expectedH: Int): Boolean {
         if (!file.exists() || file.length() <= 0L) return false
         return runCatching {
             var decodedW = 0
@@ -399,7 +590,7 @@ class HeicConverter(private val context: Context) {
      * Checks decoded dimensions & Gainmap presence with downsampled decoding first
      * to avoid holding a second full-resolution 8K bitmap in RAM.
      */
-    private fun validateHeicWithGainmap(file: File, expectedW: Int, expectedH: Int): Boolean {
+    private fun validateImageWithGainmap(file: File, expectedW: Int, expectedH: Int): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
         if (!file.exists() || file.length() <= 0L) return false
         for (sampleSize in intArrayOf(8, 4, 1)) {
@@ -431,13 +622,14 @@ class HeicConverter(private val context: Context) {
     private fun commitToMediaStore(
         file: File,
         displayName: String,
+        mimeType: String,
         relativePath: String,
         dateTakenMs: Long
     ): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/heic")
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
             put(MediaStore.Images.Media.RELATIVE_PATH, relativePath)
             put(MediaStore.Images.Media.IS_PENDING, 1)
             if (dateTakenMs > 0L) {
@@ -483,10 +675,10 @@ class HeicConverter(private val context: Context) {
         }
     }
 
-    private fun buildOutputName(originalName: String): String {
+    private fun buildOutputName(originalName: String, format: OutputFormat): String {
         val dotIndex = originalName.lastIndexOf('.')
         val baseName = if (dotIndex > 0) originalName.substring(0, dotIndex) else originalName
-        return "$baseName.heic"
+        return "$baseName.${format.extension}"
     }
 
     private fun resolveOutputFolder(originalRelativePath: String, preserveOriginal: Boolean): String {

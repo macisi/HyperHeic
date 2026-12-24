@@ -55,8 +55,17 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Compress
+import top.yukonga.miuix.kmp.icon.symbol.Date
+import top.yukonga.miuix.kmp.icon.symbol.DisplayBrightness
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.MotionPhoto
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Resolution
 import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -151,14 +160,16 @@ fun PhotoDetailDialog(
                     DetailBadge(
                         text = stringResource(R.string.badge_motion_photo),
                         bg = HyperAmber8K.copy(alpha = 0.16f),
-                        fg = HyperAmber8K
+                        fg = HyperAmber8K,
+                        symbol = MiuixIcons.Symbol.MotionPhoto
                     )
                 }
                 if (header?.hasUltraHdrXmp == true) {
                     DetailBadge(
                         text = stringResource(R.string.pill_hdr),
                         bg = MiuixTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        fg = MiuixTheme.colorScheme.primary
+                        fg = MiuixTheme.colorScheme.primary,
+                        symbol = MiuixIcons.Symbol.DisplayBrightness
                     )
                 }
                 if (!active.isLoadingMeta) {
@@ -173,7 +184,8 @@ fun PhotoDetailDialog(
                     DetailBadge(
                         text = stringResource(R.string.badge_already_converted),
                         bg = HyperGreenSavings.copy(alpha = 0.14f),
-                        fg = HyperGreenSavings
+                        fg = HyperGreenSavings,
+                        symbol = MiuixIcons.Symbol.Ok
                     )
                 }
             }
@@ -193,14 +205,18 @@ fun PhotoDetailDialog(
             Spacer(modifier = Modifier.height(8.dp))
 
             DetailRow(
+                symbol = MiuixIcons.Symbol.Resolution,
                 label = stringResource(R.string.detail_resolution),
                 value = "${photo.width}×${photo.height} · ${FormatUtils.formatMegapixels(photo.width, photo.height)}"
             )
             DetailRow(
+                symbol = MiuixIcons.Symbol.Image,
                 label = stringResource(R.string.detail_original_size),
                 value = FormatUtils.formatSize(photo.sizeBytes)
             )
             DetailRow(
+                symbol = MiuixIcons.Symbol.Compress,
+                iconTint = HyperGreenSavings,
                 label = stringResource(R.string.detail_estimated_output),
                 value = stringResource(
                     R.string.detail_estimated_value,
@@ -210,10 +226,12 @@ fun PhotoDetailDialog(
                 valueColor = HyperGreenSavings
             )
             DetailRow(
+                symbol = MiuixIcons.Symbol.Folder,
                 label = stringResource(R.string.detail_folder),
                 value = photo.folderName
             )
             DetailRow(
+                symbol = MiuixIcons.Symbol.Date,
                 label = stringResource(R.string.detail_date),
                 value = FormatUtils.formatDateShort(
                     if (photo.dateTakenMs > 0L) photo.dateTakenMs else photo.dateModifiedSec * 1000L
@@ -283,8 +301,10 @@ fun PhotoDetailDialog(
 
 @Composable
 private fun DetailRow(
+    symbol: VariableSymbol,
     label: String,
     value: String,
+    iconTint: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     valueColor: Color = MiuixTheme.colorScheme.onSurface
 ) {
     Row(
@@ -294,11 +314,20 @@ private fun DetailRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            fontSize = 12.5.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Symbol(
+                symbol = symbol,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                fontSize = 12.5.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            )
+        }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = value,
@@ -313,17 +342,35 @@ private fun DetailRow(
 }
 
 @Composable
-private fun DetailBadge(text: String, bg: Color, fg: Color) {
+private fun DetailBadge(
+    text: String,
+    bg: Color,
+    fg: Color,
+    symbol: VariableSymbol? = null
+) {
     Surface(
         shape = HyperSquircleShape(6.dp),
         color = bg
     ) {
-        Text(
-            text = text,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = fg,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (symbol != null) {
+                Symbol(
+                    symbol = symbol,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(11.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+            }
+            Text(
+                text = text,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = fg
+            )
+        }
     }
 }

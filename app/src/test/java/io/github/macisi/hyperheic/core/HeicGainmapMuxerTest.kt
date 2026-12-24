@@ -136,8 +136,29 @@ class HeicGainmapMuxerTest {
 
         val meta = readBoxes(merged, 0, merged.size).first { it.type == "meta" }
         val iprp = readBoxes(merged, meta.payloadStart + 4, meta.end).first { it.type == "iprp" }
-        val ipco = readBoxes(merged, iprp.payloadStart, iprp.end).first { it.type == "ipco" }
-        assertTrue(readBoxes(merged, ipco.payloadStart, ipco.end).any { it.type == "colr" })
+        val iprpChildren = readBoxes(merged, iprp.payloadStart, iprp.end)
+        val ipco = iprpChildren.first { it.type == "ipco" }
+        val ipcoBoxes = readBoxes(merged, ipco.payloadStart, ipco.end)
+        val colrIndex = ipcoBoxes.indexOfFirst { it.type == "colr" } + 1
+        assertTrue(colrIndex > 0)
+
+        // Verify essential colr(prof) is bound to BOTH primary item (1) AND tmap item (3)
+        val ipma = iprpChildren.first { it.type == "ipma" }
+        var p = ipma.payloadStart + 4
+        val entryCount = readU32BE(merged, p).toInt(); p += 4
+        val assocsByItem = mutableMapOf<Int, List<Pair<Boolean, Int>>>()
+        repeat(entryCount) {
+            val itemId = readU16BE(merged, p); p += 2
+            val cnt = merged[p++].toInt() and 0xFF
+            val list = mutableListOf<Pair<Boolean, Int>>()
+            repeat(cnt) {
+                val raw = merged[p++].toInt() and 0xFF
+                list.add(((raw and 0x80) != 0) to (raw and 0x7F))
+            }
+            assocsByItem[itemId] = list
+        }
+        assertTrue("Primary item must bind essential colr", assocsByItem[1]?.contains(true to colrIndex) == true)
+        assertTrue("tmap item must bind essential colr", assocsByItem[3]?.contains(true to colrIndex) == true)
     }
 
     private fun buildSyntheticHeic(itemId: Int, width: Int, height: Int, payload: ByteArray): ByteArray {

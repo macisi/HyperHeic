@@ -156,15 +156,20 @@ object ConversionNotificationHelper {
         } else {
             context.getString(R.string.summary_title_done)
         }
-        val body = if (summary.succeededCount > 0) {
-            context.getString(
+        val body = when {
+            summary.succeededCount > 0 -> context.getString(
                 R.string.notif_done_text,
                 summary.succeededCount,
                 FormatUtils.formatSize(summary.savedBytes),
                 summary.savedPercent
             )
-        } else {
-            context.getString(R.string.error_convert_failed)
+            summary.failedCount == 0 && summary.skippedLargerCount > 0 -> context.getString(
+                R.string.summary_all_optimal
+            )
+            summary.failedCount == 0 && summary.skippedMotionCount > 0 -> context.getString(
+                R.string.error_skipped_motion_photo
+            )
+            else -> context.getString(R.string.error_convert_failed)
         }
 
         return NotificationCompat.Builder(context, CHANNEL_DONE)

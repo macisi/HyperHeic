@@ -21,6 +21,11 @@ data class ItemConversionResult(
     val hdrStatus: HdrStatus = HdrStatus.NOT_HDR,
     val colorProfilePreserved: Boolean = false,
     val skippedMotionPhoto: Boolean = false,
+    val skippedLargerOutput: Boolean = false,
+    val outputFormat: OutputFormat = OutputFormat.HEIC,
+    val encoderMode: EncoderMode = EncoderMode.HARDWARE_FAST,
+    val highBitDepth10: Boolean = false,
+    val outputMimeType: String = "image/heic",
     val errorMessage: String? = null
 ) {
     val savedBytes: Long
@@ -47,8 +52,11 @@ data class BatchConversionSummary(
     val skippedMotionCount: Int
         get() = results.count { it.skippedMotionPhoto }
 
+    val skippedLargerCount: Int
+        get() = results.count { it.skippedLargerOutput }
+
     val failedCount: Int
-        get() = results.count { !it.success && !it.skippedMotionPhoto }
+        get() = results.count { !it.success && !it.skippedMotionPhoto && !it.skippedLargerOutput }
 
     val originalBytes: Long
         get() = succeededItems.sumOf { it.source.sizeBytes }

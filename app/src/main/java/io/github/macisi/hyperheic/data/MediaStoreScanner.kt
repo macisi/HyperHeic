@@ -129,15 +129,15 @@ class MediaStoreScanner(private val context: Context) {
             MediaStore.Images.Media.RELATIVE_PATH
         )
         val selection = if (cameraOnly) {
-            "(${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?) " +
+            "(${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?) " +
                 "AND (${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?)"
         } else {
-            "${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?"
+            "${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?"
         }
         val args = if (cameraOnly) {
-            arrayOf("image/heic", "image/heif", "DCIM/Camera%", "Pictures/HyperHeic%")
+            arrayOf("image/heic", "image/heif", "image/avif", "DCIM/Camera%", "Pictures/HyperHeic%")
         } else {
-            arrayOf("image/heic", "image/heif")
+            arrayOf("image/heic", "image/heif", "image/avif")
         }
 
         try {
