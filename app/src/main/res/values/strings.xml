@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HyperHeic</string>
+    <string name="app_subtitle">Xiaomi 8K JPEG → HEIC</string>
+
+    <!-- Actions & Top Bar -->
+    <string name="action_pick_photos">Pick photos</string>
+    <string name="action_refresh">Refresh scan</string>
+    <string name="action_settings">Conversion settings</string>
+    <string name="action_preset">Presets</string>
+    <string name="action_done">Done</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_deselect_all">Clear</string>
+    <string name="action_start_convert">Convert</string>
+    <string name="action_grant_permission">Grant &amp; scan photos</string>
+    <string name="action_pick_manually">Pick from Gallery</string>
+    <string name="action_trash_originals">Move originals to Trash (%1$d)</string>
+    <string name="action_keep_originals">Keep originals</string>
+
+    <!-- Stats Card -->
+    <string name="stats_title">Total space saved</string>
+    <string name="stats_summary">%1$d converted · avg. %2$d%% saved</string>
+    <string name="stats_empty_hint">Built for Xiaomi Legend Moment 8K JPEGs</string>
+    <string name="pill_quality">Q%1$d</string>
+    <string name="pill_trash">Trash originals</string>
+    <string name="pill_keep">Keep originals</string>
+    <string name="pill_exif">EXIF</string>
+    <string name="pill_hdr">Ultra HDR</string>
+    <string name="pill_custom_px">%1$dpx</string>
+
+    <!-- Filters & Presets -->
+    <string name="filter_camera_only">Camera only</string>
+    <string name="filter_over_4k">&gt; 4K</string>
+    <string name="filter_over_5mb">≥ 5 MB</string>
+    <string name="filter_all_jpeg">All JPEG</string>
+
+    <string name="preset_4k">4K (4096px)</string>
+    <string name="preset_half" formatted="false">50% scale</string>
+    <string name="preset_original">Original size</string>
+    <string name="preset_custom">Custom edge</string>
+
+    <string name="original_trash">Move to Trash</string>
+    <string name="original_keep">Keep originals</string>
+
+    <!-- Photo Grid & Empty States -->
+    <string name="found_photos">%1$d JPEGs found</string>
+    <string name="found_photos_selected">%1$d JPEGs · %2$d selected</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="selected_original_size">Original %1$s</string>
+    <string name="badge_manual">Manual</string>
+    <string name="badge_selected">Selected</string>
+    <string name="resolution_unknown">Unknown</string>
+    <string name="scanning_message">Scanning large JPEG photos…</string>
+
+    <string name="empty_permission_title">Grant access to find 8K photos</string>
+    <string name="empty_permission_desc" formatted="false">All scanning and HEIC conversion happens 100% offline on your device. You can also skip full access and pick photos manually.</string>
+    <string name="empty_no_photos_title">No matching JPEG photos</string>
+    <string name="empty_no_photos_desc">Try another filter above (e.g. ≥ 5 MB or All JPEG), or pick photos manually from Gallery.</string>
+
+    <!-- Settings Sheet -->
+    <string name="settings_title">Conversion settings</string>
+    <string name="settings_group_output">Output &amp; Quality</string>
+    <string name="settings_group_storage">Originals &amp; Metadata</string>
+    <string name="settings_resolution_title">Resolution preset</string>
+    <string name="settings_custom_edge_title">Custom long edge</string>
+    <string name="settings_custom_edge_hint">Exact pixels (512–16384)</string>
+    <string name="settings_quality_title">HEIC quality</string>
+    <string name="settings_quality_summary" formatted="false">88–92 recommended: near-lossless visual quality with 60–85% smaller files</string>
+    <string name="settings_original_handling_title">After conversion</string>
+    <string name="settings_original_handling_summary">Trash asks via system dialog after HEIC verification; recoverable in Xiaomi Gallery</string>
+    <string name="settings_preserve_exif_title">Preserve full EXIF &amp; timeline</string>
+    <string name="settings_preserve_exif_summary">Keeps camera/Leica MakerNote, GPS, and capture timestamp</string>
+    <string name="settings_preserve_folder_title">Save to original folder</string>
+    <string name="settings_preserve_folder_summary">Writes alongside source (e.g. DCIM/Camera) using the same filename prefix</string>
+    <string name="settings_preserve_hdr_title">Preserve Ultra HDR gainmap</string>
+    <string name="settings_preserve_hdr_summary">Experimental ISO 21496-1 tmap muxing on Android 14+; safely falls back to SDR</string>
+    <string name="settings_preserve_hdr_unsupported">Requires Android 14 or newer on this device</string>
+
+    <!-- Dialogs & Results -->
+    <string name="progress_title">Converting HEIC (%1$d / %2$d)</string>
+    <string name="progress_saved">Saved so far: %1$s</string>
+    <string name="summary_title_done">Conversion complete</string>
+    <string name="summary_title_stopped">Conversion stopped</string>
+    <string name="summary_counts_ok">%1$d succeeded</string>
+    <string name="summary_counts_with_fail">%1$d succeeded · %2$d failed</string>
+    <string name="summary_saved">Saved %1$s (%2$d%%)</string>
+    <string name="badge_hdr_ok">Ultra HDR ✓</string>
+    <string name="badge_hdr_fallback">Fallback SDR</string>
+    <string name="error_convert_failed">Conversion failed</string>
+
+    <!-- Messages & Converter Errors -->
+    <string name="msg_scan_failed">Scan failed: %1$s</string>
+    <string name="msg_unknown_error">Unknown error</string>
+    <string name="msg_added_manual">Added and selected %1$d photos</string>
+    <string name="msg_select_first">Select photos to convert first</string>
+    <string name="msg_trashed_ok">Moved %1$d original JPEGs to Trash</string>
+    <string name="msg_trash_cancelled">Cancelled — original photos kept</string>
+    <string name="error_verify_failed">Generated HEIC verification failed</string>
+    <string name="error_create_output">Could not create gallery output entry</string>
+    <string name="error_write_output">Could not write gallery output file</string>
+</resources>

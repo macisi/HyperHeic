@@ -1,0 +1,26 @@
+# Gradle / Android build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local machine config
+local.properties
+
+# Signing credentials — NEVER commit these!
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

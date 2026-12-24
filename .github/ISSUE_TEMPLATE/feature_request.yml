@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an improvement or new HyperOS workflow
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Description
+      description: What problem does this solve for Xiaomi / HyperOS users?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / UX
+      description: How should it work or look?
