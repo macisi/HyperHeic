@@ -4,20 +4,21 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.macisi.hyperheic.HyperHeicApp
 import io.github.macisi.hyperheic.R
 import io.github.macisi.hyperheic.core.FormatUtils
-import io.github.macisi.hyperheic.core.HeicConverter
+import io.github.macisi.hyperheic.core.JpegHeaderInfo
+import io.github.macisi.hyperheic.core.JpegMetadataInspector
 import io.github.macisi.hyperheic.data.MediaStoreScanner
-import io.github.macisi.hyperheic.data.SettingsRepository
 import io.github.macisi.hyperheic.data.ThumbnailCache
 import io.github.macisi.hyperheic.model.BatchConversionSummary
 import io.github.macisi.hyperheic.model.ConversionSettings
 import io.github.macisi.hyperheic.model.CumulativeStats
-import io.github.macisi.hyperheic.model.ItemConversionResult
 import io.github.macisi.hyperheic.model.PhotoItem
 import io.github.macisi.hyperheic.model.ScanFilter
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import io.github.macisi.hyperheic.model.SortOrder
+import io.github.macisi.hyperheic.service.ConversionProgress
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,11 +39,10 @@ data class HyperToastData(
     val durationMs: Long = 3200L
 )
 
-data class ConversionProgress(
-    val currentIndex: Int,
-    val totalCount: Int,
-    val currentFileName: String,
-    val liveSavedBytes: Long
+data class PhotoDetailState(
+    val photo: PhotoItem,
+    val headerInfo: JpegHeaderInfo? = null,
+    val isLoadingMeta: Boolean = true
 )
 
 data class MainUiState(
@@ -60,6 +60,7 @@ data class MainUiState(
     val batchSummary: BatchConversionSummary? = null,
     val summaryTrashed: Boolean = false,
     val pendingTrashUris: List<Uri> = emptyList(),
+    val detailPhoto: PhotoDetailState? = null,
     val toast: HyperToastData? = null
 ) {
     val displayPhotos: List<PhotoItem>
@@ -80,24 +81,32 @@ data class MainUiState(
 
     val selectedTotalBytes: Long
         get() = selectedPhotos.sumOf { it.sizeBytes }
+
+    val selectedEstimatedSavedBytes: Long
+        get() {
+            val orig = selectedTotalBytes
+            if (orig <= 0L) return 0L
+            val estOut = FormatUtils.estimateBatchOutputBytes(selectedPhotos, settings)
+            return (orig - estOut).coerceAtLeast(0L)
+        }
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application
+    private val app = application as HyperHeicApp
     private val scanner = MediaStoreScanner(application)
-    private val converter = HeicConverter(application)
-    private val settingsRepo = SettingsRepository(application)
-    val thumbnailCache = ThumbnailCache(application)
+    private val settingsRepo = app.settingsRepository
+    private val coordinator = app.conversionCoordinator
+    val thumbnailCache: ThumbnailCache = app.thumbnailCache
 
     private val _uiState = MutableStateFlow(
         MainUiState(
             settings = settingsRepo.settings.value,
-            cumulativeStats = settingsRepo.stats.value
+            cumulativeStats = settingsRepo.stats.value,
+            conversionProgress = coordinator.progress.value,
+            batchSummary = coordinator.summary.value
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
-
-    private var conversionJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -108,6 +117,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsRepo.stats.collect { newStats ->
                 _uiState.update { it.copy(cumulativeStats = newStats) }
+            }
+        }
+        viewModelScope.launch {
+            coordinator.progress.collect { prog ->
+                _uiState.update { it.copy(conversionProgress = prog) }
+            }
+        }
+        viewModelScope.launch {
+            coordinator.summary.collect { sum ->
+                _uiState.update { current ->
+                    current.copy(
+                        batchSummary = sum,
+                        summaryTrashed = if (sum == null) false else current.summaryTrashed
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            coordinator.errorMessage.collect { msg ->
+                if (!msg.isNullOrBlank()) {
+                    _uiState.update {
+                        it.copy(toast = HyperToastData(title = msg, tone = ToastTone.ERROR))
+                    }
+                    coordinator.consumeErrorMessage()
+                }
             }
         }
     }
@@ -135,7 +169,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = runCatching {
                 scanner.scanJpegs(
                     cameraOnly = state.cameraOnly,
-                    filter = state.scanFilter
+                    filter = state.scanFilter,
+                    sortOrder = state.settings.sortOrder
                 )
             }
             result.onSuccess { photos ->
@@ -175,6 +210,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshScan()
     }
 
+    fun toggleSortOrder() {
+        val current = _uiState.value.settings
+        val next = if (current.sortOrder == SortOrder.DATE_DESC) {
+            SortOrder.SIZE_DESC
+        } else {
+            SortOrder.DATE_DESC
+        }
+        settingsRepo.updateSettings(current.copy(sortOrder = next))
+        refreshScan()
+    }
+
     fun toggleSelection(photo: PhotoItem) {
         val key = photo.uri.toString()
         _uiState.update { current ->
@@ -188,7 +234,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectAll() {
         _uiState.update { current ->
-            current.copy(selectedUris = current.displayPhotos.map { it.uri.toString() }.toSet())
+            val allPhotos = current.displayPhotos
+            val skipMotion = current.settings.skipMotionPhotos
+            val eligible = allPhotos.filterNot { photo ->
+                (skipMotion && photo.isMotionPhoto) || photo.alreadyConverted
+            }
+            val chosen = eligible.ifEmpty { allPhotos }
+            val skippedCount = allPhotos.size - chosen.size
+            val toast = if (skippedCount > 0) {
+                HyperToastData(
+                    title = app.getString(R.string.toast_select_skipped_title, chosen.size),
+                    subtitle = app.getString(R.string.toast_select_skipped_subtitle, skippedCount),
+                    tone = ToastTone.INFO,
+                    durationMs = 3000L
+                )
+            } else {
+                current.toast
+            }
+            current.copy(
+                selectedUris = chosen.map { it.uri.toString() }.toSet(),
+                toast = toast
+            )
         }
     }
 
@@ -196,7 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(selectedUris = emptySet()) }
     }
 
-    fun addManualPicks(uris: List<Uri>) {
+    fun addManualPicks(uris: List<Uri>, fromShareIntent: Boolean = false) {
         if (uris.isEmpty()) return
         viewModelScope.launch {
             val resolved = scanner.resolvePickedUris(uris)
@@ -210,11 +276,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     existingMap.putIfAbsent(item.uri.toString(), item)
                 }
                 val newSelected = current.selectedUris + resolved.map { it.uri.toString() }
+                val messageRes = if (fromShareIntent) R.string.msg_added_shared else R.string.msg_added_manual
                 current.copy(
                     manualPhotos = existingMap.values.toList(),
                     selectedUris = newSelected,
                     toast = HyperToastData(
-                        title = app.getString(R.string.msg_added_manual, resolved.size),
+                        title = app.getString(messageRes, resolved.size),
                         tone = ToastTone.SUCCESS
                     )
                 )
@@ -222,12 +289,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun handleSharedUris(uris: List<Uri>) {
+        addManualPicks(uris, fromShareIntent = true)
+    }
+
+    fun inspectPhotoDetail(photo: PhotoItem) {
+        _uiState.update {
+            it.copy(detailPhoto = PhotoDetailState(photo = photo, isLoadingMeta = true))
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val header = runCatching {
+                app.contentResolver.openInputStream(photo.uri)?.use { stream ->
+                    JpegMetadataInspector.inspectHeader(
+                        inputStream = stream,
+                        displayName = photo.displayName
+                    )
+                }
+            }.getOrNull()
+            _uiState.update { current ->
+                if (current.detailPhoto?.photo?.uri == photo.uri) {
+                    current.copy(
+                        detailPhoto = PhotoDetailState(
+                            photo = photo.copy(isMotionPhoto = photo.isMotionPhoto || header?.isMotionPhoto == true),
+                            headerInfo = header,
+                            isLoadingMeta = false
+                        )
+                    )
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
+    fun dismissPhotoDetail() {
+        _uiState.update { it.copy(detailPhoto = null) }
+    }
+
     fun updateSettings(newSettings: ConversionSettings) {
         settingsRepo.updateSettings(newSettings)
     }
 
     fun startConversion() {
-        if (conversionJob?.isActive == true) return
         val targets = _uiState.value.selectedPhotos
         if (targets.isEmpty()) {
             _uiState.update {
@@ -240,54 +343,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             return
         }
-        val settings = _uiState.value.settings
-
-        conversionJob = viewModelScope.launch {
-            val results = mutableListOf<ItemConversionResult>()
-            var liveSaved = 0L
-            var cancelled = false
-
-            try {
-                for ((index, photo) in targets.withIndex()) {
-                    _uiState.update {
-                        it.copy(
-                            conversionProgress = ConversionProgress(
-                                currentIndex = index + 1,
-                                totalCount = targets.size,
-                                currentFileName = photo.displayName,
-                                liveSavedBytes = liveSaved
-                            )
-                        )
-                    }
-
-                    val itemResult = converter.convert(photo, settings)
-                    results.add(itemResult)
-                    if (itemResult.success) {
-                        liveSaved += itemResult.savedBytes
-                    }
-                }
-            } catch (_: CancellationException) {
-                cancelled = true
-            } finally {
-                val summary = BatchConversionSummary(results = results, cancelled = cancelled)
-                if (summary.succeededCount > 0) {
-                    settingsRepo.recordBatchResult(summary)
-                }
-                _uiState.update { current ->
-                    current.copy(
-                        conversionProgress = null,
-                        batchSummary = summary,
-                        summaryTrashed = false,
-                        pendingTrashUris = emptyList()
-                    )
-                }
-                conversionJob = null
-            }
-        }
+        coordinator.startConversion(targets, _uiState.value.settings)
     }
 
     fun cancelConversion() {
-        conversionJob?.cancel()
+        coordinator.cancelConversion()
     }
 
     fun requestTrashForSummary() {
@@ -304,6 +364,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onTrashCompleted(success: Boolean, count: Int) {
         val summary = _uiState.value.batchSummary
         val summaryUris = summary?.succeededSourceUris?.map { it.toString() }?.toSet() ?: emptySet()
+        if (success) {
+            coordinator.clearSummary()
+        }
         _uiState.update { current ->
             val feedback = if (success) {
                 val subtitle = if (summary != null && summary.succeededCount > 0) {
@@ -330,7 +393,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             current.copy(
                 pendingTrashUris = emptyList(),
-                batchSummary = if (success) null else current.batchSummary,
                 summaryTrashed = success,
                 manualPhotos = if (success) {
                     current.manualPhotos.filterNot { summaryUris.contains(it.uri.toString()) }
@@ -353,6 +415,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissSummary() {
         val summary = _uiState.value.batchSummary
         val alreadyTrashed = _uiState.value.summaryTrashed
+        coordinator.clearSummary()
         _uiState.update { current ->
             val savedToast = if (!alreadyTrashed && summary != null && summary.succeededCount > 0) {
                 HyperToastData(
@@ -369,7 +432,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 current.toast
             }
             current.copy(
-                batchSummary = null,
                 summaryTrashed = false,
                 pendingTrashUris = emptyList(),
                 toast = savedToast

@@ -18,6 +18,11 @@ enum class ScanFilter {
     ALL_JPEG
 }
 
+enum class SortOrder {
+    DATE_DESC,
+    SIZE_DESC
+}
+
 data class ConversionSettings(
     val resolutionPreset: ResolutionPreset = ResolutionPreset.TARGET_4K,
     val customLongEdge: Int = 4096,
@@ -25,7 +30,10 @@ data class ConversionSettings(
     val originalHandling: OriginalHandling = OriginalHandling.TRASH_AFTER_CONVERT,
     val preserveExif: Boolean = true,
     val preserveOriginalFolder: Boolean = true,
-    val preserveUltraHdr: Boolean = true
+    val preserveUltraHdr: Boolean = true,
+    val preserveColorProfile: Boolean = true,
+    val skipMotionPhotos: Boolean = true,
+    val sortOrder: SortOrder = SortOrder.DATE_DESC
 )
 
 data class CumulativeStats(

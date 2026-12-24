@@ -9,7 +9,10 @@
     <string name="action_settings">Conversion settings</string>
     <string name="action_preset">Presets</string>
     <string name="action_done">Done</string>
+    <string name="action_close">Close</string>
     <string name="action_stop">Stop</string>
+    <string name="action_select">Select</string>
+    <string name="action_deselect">Deselect</string>
     <string name="action_select_all">Select all</string>
     <string name="action_deselect_all">Clear</string>
     <string name="action_start_convert">Convert</string>
@@ -18,6 +21,7 @@
     <string name="action_trash_originals">Move originals to Trash (%1$d)</string>
     <string name="action_trash_originals_short">Move to Trash</string>
     <string name="action_keep_originals">Keep originals</string>
+    <string name="action_open_gallery">Open in Gallery</string>
 
     <!-- Stats Card -->
     <string name="stats_title">Total space saved</string>
@@ -28,13 +32,18 @@
     <string name="pill_keep">Keep originals</string>
     <string name="pill_exif">EXIF</string>
     <string name="pill_hdr">Ultra HDR</string>
+    <string name="pill_p3">Display P3</string>
+    <string name="pill_srgb">sRGB</string>
+    <string name="pill_motion_guard">Live Guard</string>
     <string name="pill_custom_px">%1$dpx</string>
 
-    <!-- Filters & Presets -->
+    <!-- Filters, Sort & Presets -->
     <string name="filter_camera_only">Camera only</string>
     <string name="filter_over_4k">&gt; 4K</string>
     <string name="filter_over_5mb">≥ 5 MB</string>
     <string name="filter_all_jpeg">All JPEG</string>
+    <string name="sort_date">Newest</string>
+    <string name="sort_size">Largest</string>
 
     <string name="preset_4k">4K (4096px)</string>
     <string name="preset_half" formatted="false">50% scale</string>
@@ -49,8 +58,13 @@
     <string name="found_photos_selected">%1$d JPEGs · %2$d selected</string>
     <string name="selected_count">%1$d selected</string>
     <string name="selected_original_size">Original %1$s</string>
+    <string name="selected_estimated_save">Est. save ~%1$s</string>
     <string name="badge_manual">Manual</string>
     <string name="badge_selected">Selected</string>
+    <string name="badge_motion_photo">Live</string>
+    <string name="badge_already_converted">HEIC</string>
+    <string name="badge_skipped_motion">Skipped Live</string>
+    <string name="badge_p3_ok">Display P3</string>
     <string name="resolution_unknown">Unknown</string>
     <string name="scanning_message">Scanning large JPEG photos…</string>
 
@@ -59,10 +73,22 @@
     <string name="empty_no_photos_title">No matching JPEG photos</string>
     <string name="empty_no_photos_desc">Try another filter above (e.g. ≥ 5 MB or All JPEG), or pick photos manually from Gallery.</string>
 
+    <!-- Photo Detail Dialog -->
+    <string name="detail_title">Photo details</string>
+    <string name="detail_folder">Folder</string>
+    <string name="detail_resolution">Resolution</string>
+    <string name="detail_original_size">Original size</string>
+    <string name="detail_estimated_output">Est. HEIC output</string>
+    <string name="detail_estimated_value">~%1$s (save ~%2$d%%)</string>
+    <string name="detail_date">Captured</string>
+    <string name="detail_color">Color profile</string>
+    <string name="detail_motion_warning">Contains embedded video — will be skipped to protect your Live Photo when Live Guard is on.</string>
+
     <!-- Settings Sheet -->
     <string name="settings_title">Conversion settings</string>
     <string name="settings_group_output">Output &amp; Quality</string>
     <string name="settings_group_storage">Originals &amp; Metadata</string>
+    <string name="settings_group_about">About &amp; Privacy</string>
     <string name="settings_resolution_title">Resolution preset</string>
     <string name="settings_custom_edge_title">Custom long edge</string>
     <string name="settings_custom_edge_hint">Exact pixels (512–16384)</string>
@@ -74,13 +100,29 @@
     <string name="settings_preserve_exif_summary">Keeps camera/Leica MakerNote, GPS, and capture timestamp</string>
     <string name="settings_preserve_folder_title">Save to original folder</string>
     <string name="settings_preserve_folder_summary">Writes alongside source (e.g. DCIM/Camera) using the same filename prefix</string>
+    <string name="settings_preserve_color_title">Preserve Display P3 wide gamut</string>
+    <string name="settings_preserve_color_summary">Injects source ICC color profile into HEIC to avoid desaturated Leica tones</string>
+    <string name="settings_skip_motion_title">Protect Motion Photos (Live)</string>
+    <string name="settings_skip_motion_summary">Automatically skips JPEGs with embedded MP4 video so moving moments are not lost</string>
     <string name="settings_preserve_hdr_title">Preserve Ultra HDR gainmap</string>
     <string name="settings_preserve_hdr_summary">Experimental ISO 21496-1 tmap muxing on Android 14+; safely falls back to SDR</string>
     <string name="settings_preserve_hdr_unsupported">Requires Android 14 or newer on this device</string>
+    <string name="about_version_title">HyperHeic %1$s</string>
+    <string name="about_privacy_summary" formatted="false">100% offline processing · Zero INTERNET permission · Apache-2.0 open source</string>
+    <string name="about_watermark_note">Note: Proprietary editable Xiaomi/Leica Gallery watermarks cannot be migrated losslessly. Keep originals if you still edit frames in Gallery.</string>
+
+    <!-- Notifications & Super Island -->
+    <string name="notif_channel_progress_name">Conversion progress</string>
+    <string name="notif_channel_progress_desc">Shows live batch HEIC conversion progress and Super Island updates</string>
+    <string name="notif_channel_done_name">Conversion complete</string>
+    <string name="notif_channel_done_desc">Alerts when a background batch finishes</string>
+    <string name="notif_progress_text">Saved %1$s · %2$s</string>
+    <string name="notif_done_text">%1$d converted · freed %2$s (-%3$d%%)</string>
 
     <!-- Dialogs & Results -->
     <string name="progress_title">Converting HEIC (%1$d / %2$d)</string>
     <string name="progress_saved">Saved so far: %1$s</string>
+    <string name="progress_background_hint">You can switch apps — progress stays live in notifications</string>
     <string name="summary_title_done">Conversion complete</string>
     <string name="summary_title_stopped">Conversion stopped</string>
     <string name="summary_counts_ok">%1$d succeeded</string>
@@ -89,21 +131,27 @@
     <string name="summary_hero_saved_label">Space saved</string>
     <string name="summary_meta_line">%1$d converted · %2$s → %3$s</string>
     <string name="summary_meta_line_with_fail">%1$d ok, %2$d failed · %3$s → %4$s</string>
+    <string name="summary_meta_skipped">· %1$d Live skipped</string>
     <string name="toast_trashed_title">Moved %1$d originals to Trash</string>
     <string name="toast_trashed_subtitle">Freed %1$s · %2$d%% saved</string>
     <string name="toast_saved_title">Saved %1$d HEIC photos</string>
     <string name="toast_saved_subtitle">Saved %1$s (-%2$d%%) · Originals kept</string>
     <string name="toast_trash_cancelled_title">Trash cancelled</string>
     <string name="toast_trash_cancelled_subtitle">Original photos kept in Gallery</string>
+    <string name="toast_select_skipped_title">Selected %1$d photos</string>
+    <string name="toast_select_skipped_subtitle">Skipped %1$d Live / converted items</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
     <string name="badge_hdr_fallback">Fallback SDR</string>
     <string name="error_convert_failed">Conversion failed</string>
+    <string name="error_skipped_motion_photo">Skipped to protect embedded Motion Photo video</string>
 
     <!-- Messages & Converter Errors -->
     <string name="msg_scan_failed">Scan failed: %1$s</string>
     <string name="msg_unknown_error">Unknown error</string>
     <string name="msg_added_manual">Added and selected %1$d photos</string>
+    <string name="msg_added_shared">Imported %1$d shared photos from Gallery</string>
     <string name="msg_select_first">Select photos to convert first</string>
+    <string name="msg_low_storage">Not enough free storage space to start conversion</string>
     <string name="msg_trashed_ok">Moved %1$d original JPEGs to Trash</string>
     <string name="msg_trash_cancelled">Cancelled — original photos kept</string>
     <string name="error_verify_failed">Generated HEIC verification failed</string>

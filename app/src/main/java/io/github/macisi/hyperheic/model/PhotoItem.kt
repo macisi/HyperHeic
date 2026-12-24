@@ -15,7 +15,9 @@ data class PhotoItem(
     val dateTakenMs: Long,
     val dateModifiedSec: Long,
     val mimeType: String,
-    val isManualPick: Boolean = false
+    val isManualPick: Boolean = false,
+    val isMotionPhoto: Boolean = false,
+    val alreadyConverted: Boolean = false
 ) {
     val longEdge: Int
         get() = max(width, height)
@@ -36,4 +38,10 @@ data class PhotoItem(
 
     val folderName: String
         get() = relativePath.trimEnd('/').substringAfterLast('/').ifBlank { "DCIM" }
+
+    val baseFileName: String
+        get() = displayName.substringBeforeLast('.', missingDelimiterValue = displayName)
+
+    val dedupKey: String
+        get() = "${relativePath.trim().trimEnd('/').lowercase()}/${baseFileName.lowercase()}"
 }

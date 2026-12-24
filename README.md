@@ -10,41 +10,57 @@
 [![HyperOS](https://img.shields.io/badge/Design-HyperOS%204%20(Miuix)-0D84FF.svg)](https://github.com/compose-miuix-ui/miuix)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF.svg)](https://kotlinlang.org)
 
-An open-source, **100% offline** Android utility crafted for **Xiaomi HyperOS** users to batch-convert oversized **8K JPEG** photos (such as *Legend Moment / 传奇一瞬* captures) into compact **HEIC** images with flexible resolution scaling, full EXIF/MakerNote preservation, experimental **Ultra HDR** gainmap muxing, and a native **HyperOS 4** design language.
+<p align="center">
+  <img src="docs/screenshots/hero-banner.png" alt="HyperHeic Hero Banner" width="100%" />
+</p>
+
+An open-source, **100% offline** Android utility crafted for **Xiaomi HyperOS** users to batch-convert oversized **8K JPEG** photos (such as *Legend Moment / 传奇一瞬* captures) into compact **HEIC** images with flexible resolution scaling, full EXIF/MakerNote & **Display P3** preservation, **Motion Photo** protection, **Ultra HDR** gainmap muxing, background Live Updates, and a native **HyperOS 4** design language.
+
+---
+
+## Screenshots
+
+| Light Mode & Selection | OLED Dark & Liquid Toast | Photo Details & P3 Check | Summary & Ultra HDR ✓ |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/main-light.png" width="200" /> | <img src="docs/screenshots/main-dark.png" width="200" /> | <img src="docs/screenshots/photo-detail.png" width="200" /> | <img src="docs/screenshots/conversion-summary.png" width="200" /> |
+
+<p align="center">
+  <img src="docs/screenshots/settings-sheet.png" alt="HyperOS 4 Settings Sheet" width="260" />
+</p>
 
 ---
 
 ## Why HyperHeic?
 
-Xiaomi's default camera mode shoots compact **4K HEIC** images, while special modes like *Legend Moment* output **8K JPEGs** that quickly consume tens of gigabytes of storage. **HyperHeic** brings those captures back in line with your camera gallery—smaller files, same timeline, original EXIF, and zero cloud uploads.
+Xiaomi's default camera mode shoots compact **4K HEIC** images, while special modes like *Legend Moment* output **8K JPEGs** that quickly consume tens of gigabytes of storage. **HyperHeic** brings those captures back in line with your camera gallery—real-world **33.7 MB → 1.6 MB (-95%)** on Xiaomi 18 Pro Max, same timeline, original EXIF/P3/HDR, and zero cloud uploads.
 
 ## Key Features
 
-- **Smart Auto-Scan & Manual Picker**: Automatically scans `DCIM/Camera` for large JPEGs (`> 4K`, `≥ 5 MB`, or `All JPEG`), or pick photos manually without granting full storage access.
-- **Resolution & Quality Control**: Presets for **4K (4096px)**, **50% scale**, **Original size**, and **Custom long edge (512–16384px)** with even-dimension alignment and HEIC quality (`60–98`). Never upscales smaller photos.
-- **Lossless In-Place EXIF & Timeline Preservation**: Patches `Orientation → 1` and image dimensions directly inside the original JPEG APP1 `Exif\0\0` block—keeping Xiaomi/Leica MakerNotes, GPS, lens tags, and `DATE_TAKEN` intact.
-- **Experimental Ultra HDR Gainmap Support (Android 14+)**: Encodes ISO/IEC 21496-1 `tmap` derived items via `HeicGainmapMuxer`, verifies decoding with `ImageDecoder`, and automatically falls back to SDR HEIC if unsupported.
-- **Safe Original Handling**: Toggle between **Keep originals** and **Move to Trash** (`MediaStore.createTrashRequest`, recoverable from Xiaomi Gallery Trash after new HEIC verification succeeds).
-- **Space-Savings Dashboard**: Tracks per-batch and cumulative storage saved, compression ratio, EXIF status, and HDR status.
-- **100% Offline & Private**: Zero `INTERNET` permission. All decoding, encoding, and metadata patching run locally on-device.
+- **Smart Auto-Scan, Sort & Duplicate Detection**: Scans `DCIM/Camera` for large JPEGs (`> 4K`, `≥ 5 MB`, or `All JPEG`, `Camera only`), sorts by **Newest** or **Largest**, marks JPEGs that already have matching `.heic` outputs, and supports manual Photo Picker + **Xiaomi Gallery share intake** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`).
+- **Resolution & Quality Control**: Presets for **4K (4096px)**, **50% scale**, **Original size**, and **Custom long edge (512–16384px)** with quick edge chips (`2560`–`6144px`), even-dimension alignment, and HEIC quality (`60–98`). Never upscales smaller photos.
+- **Motion Photo (Live Photo) Protection**: Detects embedded-video JPEGs (`GCamera:MotionPhoto`, `MicroVideo`, `MiCamera:LivePhoto`, `MVIMG_`/`LIVE_` prefixes), tags them with a `Live` badge, and skips them by default so moving moments are never lost.
+- **Lossless EXIF, Display P3 & Timeline Preservation**: Patches `Orientation → 1` and image dimensions directly inside the original APP1 `Exif\0\0` block (keeping Xiaomi/Leica MakerNotes, GPS, and `DATE_TAKEN`), and injects multi-chunk `APP2 ICC_PROFILE` (`colr/prof`) into both SDR and Ultra HDR HEIC outputs.
+- **Ultra HDR Gainmap Support (Android 14+)**: Encodes ISO/IEC 21496-1 `tmap` derived items via `HeicGainmapMuxer`, verifies decoding with downsampled `ImageDecoder` checks, and safely falls back to SDR if unsupported.
+- **Background Foreground Service & Live Updates**: Runs large batches in a `dataSync` foreground service with Android 16/17 `Notification.ProgressStyle` Live Updates promotion and compact HyperOS Super Island metadata (`miui.focus.param`).
+- **Safe Original Handling & Details**: Toggle between **Keep originals** and **Move to Trash** (`MediaStore.createTrashRequest`, recoverable in Gallery Trash). Long-press any photo to inspect dimensions, megapixels, P3/HDR/Live tags, and estimated HEIC output.
+- **100% Offline, Lean & 16 KB Ready**: Zero `INTERNET` permission, pure `arm64-v8a`, **16 KB page-aligned** native libs, dynamic `LruCache` with `onTrimMemory` eviction, and **`~3.9 MB`** signed release APK.
 
 ## HyperOS 4 Design Language
 
 Built purely with [`compose-miuix-ui/miuix`](https://github.com/compose-miuix-ui/miuix) (`0.9.5-rc06`)—no Material 3 mixup:
-- **Liquid / Soft Glass**: `GlassTopAppBar` with progressive blur, `GlassIconButton`, `GlassSegmentedTabRow`, `GlassFloatingToolbar`, `GlassBottomSheet`, `GlassDialog`, and `GlassDropdownPreference`.
-- **G2 Continuous Squircles**: Smooth continuous rounded corners across cards, photo cells, badges, and sheets.
-- **Monet Dynamic Color**: `ColorSchemeMode.MonetSystem` adapts cleanly to your wallpaper and OLED Dark/Light system theme.
-- **Collapsing Large Title & Spring Feedback**: `MiuixScrollBehavior` and `PressFeedbackType.Sink` tactile press animations.
+- **Liquid Glass & Hardware Blur**: `GlassTopAppBar` with progressive blur, `GlassIconButton`, `GlassSegmentedTabRow`, `GlassFloatingToolbar`, `HyperGlassToast`, plus `WindowDialog` / `WindowBottomSheet` with SurfaceFlinger `FLAG_BLUR_BEHIND`.
+- **Clean HyperOS 4 Palette**: Crisp `#F7F7F7` Light and `#000000` OLED Dark themes with `#3482FF` HyperBlue accents and dark cold-start splash theme (`values-night/themes.xml`).
+- **G2 Continuous Squircles & Sculpted Glass Icon**: Custom `HyperSquircleShape` across cards/cells/badges, tactile haptic feedback, adaptive foldable/tablet/freeform layout, and a sculptural luminous layered-glass launcher icon with monochrome companion.
 
 ## Conversion Pipeline
 
 ```text
 Source JPEG (MediaStore.setRequireOriginal)
-   ├── Raw APP1 EXIF → JpegExifPatcher (Orientation → 1, updated W/H, MakerNote intact)
+   ├── Single-pass JpegMetadataInspector → APP1 EXIF, XMP Motion Photo / HDR check, APP2 ICC (Display P3)
    ├── ImageDecoder (orientation-corrected, scaled via ResolutionCalculator)
-   │      ├── Base Bitmap → Jetpack HeifWriter (hardware HEVC grid + patched EXIF)
-   │      └── Gainmap (API 34+) → HeifWriter + Iso21496MetadataEncoder → HeicGainmapMuxer (tmap)
-   ├── Self-Verification (ImageDecoder re-decode check; HDR auto-fallback to SDR)
+   │      ├── Base Bitmap → Jetpack HeifWriter (hardware HEVC grid + patched EXIF) → immediate recycle()
+   │      └── Gainmap (API 34+) → HeifWriter + Iso21496MetadataEncoder → HeicGainmapMuxer (tmap + colr/prof)
+   ├── Downsampled Self-Verification (ImageDecoder check; safe fallback to SDR)
    └── MediaStore Commit (IS_PENDING, original folder, DATE_TAKEN) → Optional Trash Request
 ```
 
@@ -54,19 +70,15 @@ Source JPEG (MediaStore.setRequireOriginal)
 - JDK 17+
 - Android SDK (`compileSdk 37.2`, `build-tools 37.0.0`, `minSdk 33`)
 
-### Commands
-
 ```bash
-# Run unit tests, lint, and build debug + R8 release APKs
-./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
+# Run unit tests, lint, and build R8 signed release APK
+./gradlew testDebugUnitTest lintDebug assembleRelease -PreleaseVersion=1.1.0 --no-daemon
 
-# Install debug build onto a connected Xiaomi device
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+# Install release build onto a connected Xiaomi device
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-### Release Pipeline
-
-`release.yml` supports both **GitHub Actions manual dispatch** and **`v*` tag pushes**, verifies APK signatures via `apksigner`, extracts release notes from [CHANGELOG.md](CHANGELOG.md), and attaches `HyperHeic-v<version>.apk`, `SHA256SUMS.txt`, and `mapping.txt`. See [docs/RELEASING.md](docs/RELEASING.md) for full details and signing secret setup.
+See [docs/RELEASING.md](docs/RELEASING.md) for CI/CD release automation and [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## Acknowledgements
 

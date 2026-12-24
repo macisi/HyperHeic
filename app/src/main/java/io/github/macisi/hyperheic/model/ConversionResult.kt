@@ -19,6 +19,8 @@ data class ItemConversionResult(
     val outputSizeBytes: Long = 0L,
     val exifPreserved: Boolean = false,
     val hdrStatus: HdrStatus = HdrStatus.NOT_HDR,
+    val colorProfilePreserved: Boolean = false,
+    val skippedMotionPhoto: Boolean = false,
     val errorMessage: String? = null
 ) {
     val savedBytes: Long
@@ -42,8 +44,11 @@ data class BatchConversionSummary(
     val succeededCount: Int
         get() = succeededItems.size
 
+    val skippedMotionCount: Int
+        get() = results.count { it.skippedMotionPhoto }
+
     val failedCount: Int
-        get() = results.count { !it.success }
+        get() = results.count { !it.success && !it.skippedMotionPhoto }
 
     val originalBytes: Long
         get() = succeededItems.sumOf { it.source.sizeBytes }

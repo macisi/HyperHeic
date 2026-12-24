@@ -83,6 +83,63 @@ class HeicGainmapMuxerTest {
         assertArrayEquals(tmapPayload, resolved[3])
     }
 
+    @Test
+    fun injectsIccColrProfIntoBaseHeicWithValidIloc() {
+        val basePayload = "BASE_P3_HEVC_PAYLOAD".toByteArray(Charsets.US_ASCII)
+        val fakeIcc = ByteArray(140) { i ->
+            if (i in 10..19) "Display P3"[i - 10].code.toByte() else i.toByte()
+        }
+        val baseHeic = buildSyntheticHeic(itemId = 1, width = 4096, height = 3072, payload = basePayload)
+
+        val injected = HeicGainmapMuxer.injectIccProfile(baseHeic, fakeIcc)
+        assertNotNull(injected)
+        injected!!
+
+        val meta = readBoxes(injected, 0, injected.size).first { it.type == "meta" }
+        val metaChildren = readBoxes(injected, meta.payloadStart + 4, meta.end)
+        val iprp = metaChildren.first { it.type == "iprp" }
+        val ipco = readBoxes(injected, iprp.payloadStart, iprp.end).first { it.type == "ipco" }
+        val ipcoBoxes = readBoxes(injected, ipco.payloadStart, ipco.end)
+        val colr = ipcoBoxes.firstOrNull { it.type == "colr" }
+        assertNotNull(colr)
+        assertEquals("prof", String(injected, colr!!.payloadStart, 4, Charsets.ISO_8859_1))
+        assertArrayEquals(fakeIcc, injected.copyOfRange(colr.payloadStart + 4, colr.end))
+
+        // Verify iloc points directly at basePayload
+        val iloc = metaChildren.first { it.type == "iloc" }
+        var p = iloc.payloadStart + 6
+        assertEquals(1, readU16BE(injected, p)); p += 2
+        assertEquals(1, readU16BE(injected, p)); p += 2
+        p += 4
+        val offset = readU32BE(injected, p).toInt(); p += 4
+        val length = readU32BE(injected, p).toInt()
+        assertArrayEquals(basePayload, injected.copyOfRange(offset, offset + length))
+    }
+
+    @Test
+    fun mergesBaseAndGainmapWithIccProfileBoundToPrimary() {
+        val basePayload = "BASE_HDR_P3".toByteArray(Charsets.US_ASCII)
+        val gainPayload = "GAIN_HDR_P3".toByteArray(Charsets.US_ASCII)
+        val tmapPayload = byteArrayOf(0x00, 0x00, 0x00, 0x00)
+        val fakeIcc = ByteArray(128) { it.toByte() }
+
+        val merged = HeicGainmapMuxer.mergeBaseAndGainmap(
+            baseHeic = buildSyntheticHeic(1, 4096, 3072, basePayload),
+            gainmapHeic = buildSyntheticHeic(1, 2048, 1536, gainPayload),
+            tmapPayload = tmapPayload,
+            primaryWidth = 4096,
+            primaryHeight = 3072,
+            iccProfile = fakeIcc
+        )
+        assertNotNull(merged)
+        merged!!
+
+        val meta = readBoxes(merged, 0, merged.size).first { it.type == "meta" }
+        val iprp = readBoxes(merged, meta.payloadStart + 4, meta.end).first { it.type == "iprp" }
+        val ipco = readBoxes(merged, iprp.payloadStart, iprp.end).first { it.type == "ipco" }
+        assertTrue(readBoxes(merged, ipco.payloadStart, ipco.end).any { it.type == "colr" })
+    }
+
     private fun buildSyntheticHeic(itemId: Int, width: Int, height: Int, payload: ByteArray): ByteArray {
         val ftyp = box("ftyp", ByteArrayOutputStream().apply {
             writeFourCC(this, "heic"); writeU32BE(this, 0L)

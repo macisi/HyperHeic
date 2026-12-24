@@ -52,7 +52,10 @@ fun rememberCrossWindowBlurEnabled(): Boolean {
         }
         onDispose {
             if (registered) {
-                runCatching { windowManager.removeCrossWindowBlurEnabledListener(listener) }
+                try {
+                    windowManager.removeCrossWindowBlurEnabledListener(listener)
+                } catch (_: Throwable) {
+                }
             }
         }
     }

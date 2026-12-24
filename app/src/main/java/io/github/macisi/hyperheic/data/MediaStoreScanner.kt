@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import io.github.macisi.hyperheic.core.JpegMetadataInspector
 import io.github.macisi.hyperheic.model.PhotoItem
 import io.github.macisi.hyperheic.model.ScanFilter
+import io.github.macisi.hyperheic.model.SortOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -16,8 +18,10 @@ class MediaStoreScanner(private val context: Context) {
 
     suspend fun scanJpegs(
         cameraOnly: Boolean,
-        filter: ScanFilter
+        filter: ScanFilter,
+        sortOrder: SortOrder = SortOrder.DATE_DESC
     ): List<PhotoItem> = withContext(Dispatchers.IO) {
+        val existingHeicKeys = queryExistingHeicKeys(cameraOnly)
         val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
@@ -43,7 +47,10 @@ class MediaStoreScanner(private val context: Context) {
         }
 
         val selection = selectionParts.joinToString(" AND ")
-        val sortOrder = "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+        val orderSql = when (sortOrder) {
+            SortOrder.DATE_DESC -> "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+            SortOrder.SIZE_DESC -> "${MediaStore.Images.Media.SIZE} DESC, ${MediaStore.Images.Media.DATE_TAKEN} DESC"
+        }
 
         val results = mutableListOf<PhotoItem>()
         context.contentResolver.query(
@@ -51,7 +58,7 @@ class MediaStoreScanner(private val context: Context) {
             projection,
             selection,
             selectionArgs.toTypedArray(),
-            sortOrder
+            orderSql
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
@@ -85,31 +92,81 @@ class MediaStoreScanner(private val context: Context) {
                 val dateMod = cursor.getLong(dateModCol)
                 val mime = cursor.getString(mimeCol) ?: "image/jpeg"
 
-                results.add(
-                    PhotoItem(
-                        id = id,
-                        uri = uri,
-                        displayName = name,
-                        relativePath = relPath,
-                        width = width,
-                        height = height,
-                        sizeBytes = size,
-                        dateTakenMs = dateTaken,
-                        dateModifiedSec = dateMod,
-                        mimeType = mime,
-                        isManualPick = false
-                    )
+                val isMotion = detectMotionPhoto(uri, name)
+                val baseItem = PhotoItem(
+                    id = id,
+                    uri = uri,
+                    displayName = name,
+                    relativePath = relPath,
+                    width = width,
+                    height = height,
+                    sizeBytes = size,
+                    dateTakenMs = dateTaken,
+                    dateModifiedSec = dateMod,
+                    mimeType = mime,
+                    isManualPick = false,
+                    isMotionPhoto = isMotion
                 )
+                val alreadyConverted = existingHeicKeys.contains(baseItem.dedupKey) ||
+                    existingHeicKeys.contains("pictures/hyperheic/${baseItem.baseFileName.lowercase()}")
+
+                results.add(baseItem.copy(alreadyConverted = alreadyConverted))
             }
         }
         results
     }
 
     suspend fun resolvePickedUris(uris: List<Uri>): List<PhotoItem> = withContext(Dispatchers.IO) {
-        uris.mapNotNull { uri -> resolveSingleUri(uri) }
+        val existingHeicKeys = runCatching { queryExistingHeicKeys(cameraOnly = false) }.getOrDefault(emptySet())
+        uris.map { uri -> resolveSingleUri(uri, existingHeicKeys) }
     }
 
-    private fun resolveSingleUri(uri: Uri): PhotoItem {
+    private fun queryExistingHeicKeys(cameraOnly: Boolean): Set<String> {
+        val keys = mutableSetOf<String>()
+        val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.RELATIVE_PATH
+        )
+        val selection = if (cameraOnly) {
+            "(${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?) " +
+                "AND (${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?)"
+        } else {
+            "${MediaStore.Images.Media.MIME_TYPE} = ? OR ${MediaStore.Images.Media.MIME_TYPE} = ?"
+        }
+        val args = if (cameraOnly) {
+            arrayOf("image/heic", "image/heif", "DCIM/Camera%", "Pictures/HyperHeic%")
+        } else {
+            arrayOf("image/heic", "image/heif")
+        }
+
+        try {
+            context.contentResolver.query(collection, projection, selection, args, null)?.use { cursor ->
+                val nameCol = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+                val relCol = cursor.getColumnIndex(MediaStore.Images.Media.RELATIVE_PATH)
+                while (cursor.moveToNext()) {
+                    val name = if (nameCol >= 0 && !cursor.isNull(nameCol)) cursor.getString(nameCol) else continue
+                    val rel = if (relCol >= 0 && !cursor.isNull(relCol)) cursor.getString(relCol) else ""
+                    val baseName = name.substringBeforeLast('.', missingDelimiterValue = name).lowercase()
+                    val normRel = rel.trim().trimEnd('/').lowercase()
+                    keys.add("$normRel/$baseName")
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        return keys
+    }
+
+    private fun detectMotionPhoto(uri: Uri, displayName: String): Boolean {
+        if (JpegMetadataInspector.isMotionPhotoFileName(displayName)) return true
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                JpegMetadataInspector.isMotionPhotoQuick(stream, displayName)
+            } ?: false
+        }.getOrDefault(false)
+    }
+
+    private fun resolveSingleUri(uri: Uri, existingHeicKeys: Set<String>): PhotoItem {
         val resolver = context.contentResolver
         var id = uri.toString().hashCode().toLong()
         var displayName = "selected.jpg"
@@ -133,7 +190,7 @@ class MediaStoreScanner(private val context: Context) {
             MediaStore.Images.Media.MIME_TYPE
         )
 
-        runCatching {
+        try {
             resolver.query(uri, projection, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     cursor.getColumnIndex(MediaStore.Images.Media._ID)
@@ -165,10 +222,11 @@ class MediaStoreScanner(private val context: Context) {
                         ?.let { mimeType = cursor.getString(it) }
                 }
             }
+        } catch (_: Throwable) {
         }
 
         if (sizeBytes <= 0L) {
-            runCatching {
+            try {
                 resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
                     if (c.moveToFirst()) {
                         val nIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -177,11 +235,12 @@ class MediaStoreScanner(private val context: Context) {
                         if (sIdx >= 0 && !c.isNull(sIdx)) sizeBytes = c.getLong(sIdx)
                     }
                 }
+            } catch (_: Throwable) {
             }
         }
 
         if (width <= 0 || height <= 0) {
-            runCatching {
+            try {
                 resolver.openInputStream(uri)?.use { stream ->
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeStream(stream, null, opts)
@@ -190,18 +249,21 @@ class MediaStoreScanner(private val context: Context) {
                         height = opts.outHeight
                     }
                 }
+            } catch (_: Throwable) {
             }
         }
 
         if (sizeBytes <= 0L) {
-            runCatching {
+            try {
                 resolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
                     if (afd.length > 0L) sizeBytes = afd.length
                 }
+            } catch (_: Throwable) {
             }
         }
 
-        return PhotoItem(
+        val isMotion = detectMotionPhoto(uri, displayName)
+        val item = PhotoItem(
             id = if (id > 0L) id else uri.toString().hashCode().toLong(),
             uri = uri,
             displayName = displayName,
@@ -212,8 +274,12 @@ class MediaStoreScanner(private val context: Context) {
             dateTakenMs = dateTakenMs,
             dateModifiedSec = dateModSec,
             mimeType = mimeType,
-            isManualPick = true
+            isManualPick = true,
+            isMotionPhoto = isMotion
         )
+        val alreadyConverted = existingHeicKeys.contains(item.dedupKey) ||
+            existingHeicKeys.contains("pictures/hyperheic/${item.baseFileName.lowercase()}")
+        return item.copy(alreadyConverted = alreadyConverted)
     }
 
     companion object {

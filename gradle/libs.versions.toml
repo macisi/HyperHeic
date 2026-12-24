@@ -9,6 +9,7 @@ miuix = "0.9.5-rc06"
 heifwriter = "1.2.0"
 exifinterface = "1.4.2"
 coroutines = "1.11.0"
+profileinstaller = "1.4.1"
 junit = "4.13.2"
 
 [libraries]
@@ -30,6 +31,7 @@ miuix-icons-symbol = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-symb
 androidx-heifwriter = { group = "androidx.heifwriter", name = "heifwriter", version.ref = "heifwriter" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

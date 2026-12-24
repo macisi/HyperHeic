@@ -1,18 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#0D84FF"
-        android:pathData="M0,0h108v108h-108z" />
-    <path
-        android:fillColor="#5AC8FA"
-        android:fillAlpha="0.32"
-        android:pathData="M0,68 C30,44 68,88 108,52 L108,108 L0,108 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.14"
-        android:pathData="M0,0 L108,0 L108,34 C72,54 34,26 0,48 Z" />
+
+    <!-- Pearl-porcelain luminous HyperOS 4 backdrop -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="90"
+                android:endY="90"
+                android:startX="18"
+                android:startY="18"
+                android:type="linear">
+                <item android:color="#FFFFFF" android:offset="0" />
+                <item android:color="#F6F9FF" android:offset="0.58" />
+                <item android:color="#E7F1FF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Cool ambient optical tint (top-right) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="76"
+                android:centerY="28"
+                android:gradientRadius="56"
+                android:type="radial">
+                <item android:color="#2952A8FF" android:offset="0" />
+                <item android:color="#0052A8FF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft warm Ultra HDR ambient tint (bottom-left) -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="30"
+                android:centerY="82"
+                android:gradientRadius="46"
+                android:type="radial">
+                <item android:color="#1AFFB97A" android:offset="0" />
+                <item android:color="#00FFB97A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

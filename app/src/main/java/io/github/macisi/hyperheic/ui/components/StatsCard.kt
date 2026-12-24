@@ -1,5 +1,12 @@
 package io.github.macisi.hyperheic.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,8 +72,15 @@ fun StatsCard(
         add(handlingText)
         if (settings.preserveExif) add(stringResource(R.string.pill_exif))
         if (settings.preserveUltraHdr) add(stringResource(R.string.pill_hdr))
+        if (settings.preserveColorProfile) add(stringResource(R.string.pill_p3))
+        if (settings.skipMotionPhotos) add(stringResource(R.string.pill_motion_guard))
     }
     val presetSummary = summaryParts.joinToString(" · ")
+    val heroValue = if (stats.totalConvertedCount > 0) {
+        FormatUtils.formatSize(stats.totalSavedBytes)
+    } else {
+        "0 MB"
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -92,17 +107,23 @@ fun StatsCard(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (stats.totalConvertedCount > 0) {
-                            FormatUtils.formatSize(stats.totalSavedBytes)
-                        } else {
-                            "0 MB"
+                    AnimatedContent(
+                        targetState = heroValue,
+                        transitionSpec = {
+                            (slideInVertically(tween(220)) { it / 3 } + fadeIn(tween(200)))
+                                .togetherWith(slideOutVertically(tween(180)) { -it / 3 } + fadeOut(tween(140)))
                         },
-                        fontSize = 34.sp,
-                        lineHeight = 38.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
+                        label = "statsHeroRoll"
+                    ) { value ->
+                        Text(
+                            text = value,
+                            fontSize = 34.sp,
+                            lineHeight = 38.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            color = MiuixTheme.colorScheme.onSurface
+                        )
+                    }
                 }
 
                 if (stats.totalConvertedCount > 0) {
@@ -111,6 +132,7 @@ fun StatsCard(
                             text = "-${stats.savedPercent}%",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             color = HyperGreenSavings
                         )
                         Spacer(modifier = Modifier.height(2.dp))
@@ -121,6 +143,7 @@ fun StatsCard(
                                 stats.savedPercent
                             ).substringBefore(" ·"),
                             fontSize = 12.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }

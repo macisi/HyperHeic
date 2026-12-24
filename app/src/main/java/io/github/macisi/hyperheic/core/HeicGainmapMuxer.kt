@@ -15,7 +15,8 @@ object HeicGainmapMuxer {
         gainmapHeic: ByteArray,
         tmapPayload: ByteArray,
         primaryWidth: Int,
-        primaryHeight: Int
+        primaryHeight: Int,
+        iccProfile: ByteArray? = null
     ): ByteArray? {
         return try {
             val base = parseHeic(baseHeic) ?: return null
@@ -102,9 +103,34 @@ object HeicGainmapMuxer {
             mergedIpco.add(buildIspeProperty(primaryWidth, primaryHeight))
             val pixiIndex = mergedIpco.size + 1
             mergedIpco.add(buildPixiProperty())
+            val colrIndex = if (iccProfile != null && iccProfile.isNotEmpty()) {
+                mergedIpco.add(buildColrProfProperty(iccProfile))
+                mergedIpco.size
+            } else {
+                null
+            }
 
             val mergedIpma = mutableListOf<IpmaEntry>()
-            mergedIpma.addAll(base.ipmaEntries)
+            for (entry in base.ipmaEntries) {
+                if (colrIndex != null && entry.itemId == base.primaryItemId) {
+                    val filtered = entry.associations.filterNot { assoc ->
+                        isColrProperty(base.ipcoBoxes, assoc.propertyIndex)
+                    }
+                    mergedIpma.add(
+                        entry.copy(associations = filtered + PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                    )
+                } else {
+                    mergedIpma.add(entry)
+                }
+            }
+            if (colrIndex != null && mergedIpma.none { it.itemId == base.primaryItemId }) {
+                mergedIpma.add(
+                    IpmaEntry(
+                        itemId = base.primaryItemId,
+                        associations = listOf(PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                    )
+                )
+            }
             for (assoc in gain.ipmaEntries) {
                 mergedIpma.add(
                     IpmaEntry(
@@ -154,6 +180,90 @@ object HeicGainmapMuxer {
         } catch (_: Throwable) {
             null
         }
+    }
+
+    /**
+     * Injects an ICC color profile (`colr` box with `prof` colour_type) into a base HEIC container
+     * and binds it to the primary image item so wide-gamut Display P3 captures retain accurate colors.
+     */
+    fun injectIccProfile(baseHeic: ByteArray, iccProfile: ByteArray): ByteArray? {
+        if (iccProfile.isEmpty()) return null
+        return try {
+            val base = parseHeic(baseHeic) ?: return null
+            val ftypBox = buildFtypBox(base.majorBrand, base.minorVersion, base.compatibleBrands)
+
+            val mdatStream = ByteArrayOutputStream(baseHeic.size)
+            val ilocEntries = mutableListOf<IlocEntry>()
+            for (entry in base.ilocEntries) {
+                val relOffset = mdatStream.size().toLong()
+                val bytes = extractItemBytes(baseHeic, base.idatPayload, entry) ?: return null
+                mdatStream.write(bytes)
+                ilocEntries.add(IlocEntry(entry.itemId, relOffset, bytes.size.toLong()))
+            }
+            val mdatPayload = mdatStream.toByteArray()
+
+            val updatedIpco = base.ipcoBoxes.toMutableList()
+            updatedIpco.add(buildColrProfProperty(iccProfile))
+            val colrIndex = updatedIpco.size
+
+            val updatedIpma = base.ipmaEntries.map { entry ->
+                if (entry.itemId == base.primaryItemId) {
+                    val filtered = entry.associations.filterNot { assoc ->
+                        isColrProperty(base.ipcoBoxes, assoc.propertyIndex)
+                    }
+                    entry.copy(associations = filtered + PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                } else {
+                    entry
+                }
+            }.toMutableList()
+            if (updatedIpma.none { it.itemId == base.primaryItemId }) {
+                updatedIpma.add(
+                    IpmaEntry(
+                        itemId = base.primaryItemId,
+                        associations = listOf(PropertyAssoc(essential = false, propertyIndex = colrIndex))
+                    )
+                )
+            }
+
+            val pitmBox = buildPitmBox(base.primaryItemId)
+            val iinfBox = buildIinfBox(base.items)
+            val irefBox = if (base.irefEntries.isNotEmpty()) buildIrefBox(base.irefEntries) else null
+            val iprpBox = buildIprpBox(updatedIpco, updatedIpma)
+            val grplBox = if (base.groupBoxes.isNotEmpty()) buildGrplBox(base.groupBoxes) else null
+
+            val placeholderIloc = buildIlocBox(ilocEntries, mdatDataStartOffset = 0L)
+            val placeholderMeta = buildMetaBox(base.hdlrBox, pitmBox, iinfBox, placeholderIloc, irefBox, iprpBox, grplBox)
+
+            val finalMdatDataStart = (ftypBox.size + placeholderMeta.size + 8).toLong()
+            val finalIloc = buildIlocBox(ilocEntries, mdatDataStartOffset = finalMdatDataStart)
+            if (finalIloc.size != placeholderIloc.size) return null
+
+            val finalMeta = buildMetaBox(base.hdlrBox, pitmBox, iinfBox, finalIloc, irefBox, iprpBox, grplBox)
+            val mdatBox = buildBox("mdat", mdatPayload)
+
+            val result = ByteArrayOutputStream(ftypBox.size + finalMeta.size + mdatBox.size)
+            result.write(ftypBox)
+            result.write(finalMeta)
+            result.write(mdatBox)
+            result.toByteArray()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun isColrProperty(ipcoBoxes: List<ByteArray>, oneBasedIndex: Int): Boolean {
+        val idx = oneBasedIndex - 1
+        if (idx !in ipcoBoxes.indices) return false
+        val box = ipcoBoxes[idx]
+        if (box.size < 8) return false
+        return readFourCC(box, 4) == "colr"
+    }
+
+    private fun buildColrProfProperty(iccProfile: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream(4 + iccProfile.size)
+        writeFourCC(out, "prof")
+        out.write(iccProfile)
+        return buildBox("colr", out.toByteArray())
     }
 
     private data class Box(val type: String, val start: Int, val headerSize: Int, val size: Int) {
@@ -677,9 +787,9 @@ object HeicGainmapMuxer {
         pitmBox: ByteArray,
         iinfBox: ByteArray,
         ilocBox: ByteArray,
-        irefBox: ByteArray,
+        irefBox: ByteArray?,
         iprpBox: ByteArray,
-        grplBox: ByteArray
+        grplBox: ByteArray?
     ): ByteArray {
         val out = ByteArrayOutputStream()
         out.write(0)
@@ -688,9 +798,9 @@ object HeicGainmapMuxer {
         out.write(pitmBox)
         out.write(iinfBox)
         out.write(ilocBox)
-        out.write(irefBox)
+        if (irefBox != null) out.write(irefBox)
         out.write(iprpBox)
-        out.write(grplBox)
+        if (grplBox != null) out.write(grplBox)
         return buildBox("meta", out.toByteArray())
     }
 

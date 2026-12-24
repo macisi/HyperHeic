@@ -9,7 +9,10 @@
     <string name="action_settings">转换设置</string>
     <string name="action_preset">预设</string>
     <string name="action_done">完成</string>
+    <string name="action_close">关闭</string>
     <string name="action_stop">停止</string>
+    <string name="action_select">选中</string>
+    <string name="action_deselect">取消选中</string>
     <string name="action_select_all">全选</string>
     <string name="action_deselect_all">取消全选</string>
     <string name="action_start_convert">开始转换</string>
@@ -18,6 +21,7 @@
     <string name="action_trash_originals">原图移入回收站 (%1$d)</string>
     <string name="action_trash_originals_short">移入回收站</string>
     <string name="action_keep_originals">保留原图</string>
+    <string name="action_open_gallery">在相册中查看</string>
 
     <!-- Stats Card -->
     <string name="stats_title">已累计释放空间</string>
@@ -28,13 +32,18 @@
     <string name="pill_keep">保留原图</string>
     <string name="pill_exif">保留 EXIF</string>
     <string name="pill_hdr">Ultra HDR</string>
+    <string name="pill_p3">Display P3</string>
+    <string name="pill_srgb">sRGB</string>
+    <string name="pill_motion_guard">动态保护</string>
     <string name="pill_custom_px">%1$dpx</string>
 
-    <!-- Filters & Presets -->
+    <!-- Filters, Sort & Presets -->
     <string name="filter_camera_only">仅相机</string>
     <string name="filter_over_4k">大于 4K</string>
     <string name="filter_over_5mb">≥ 5 MB</string>
     <string name="filter_all_jpeg">全部 JPEG</string>
+    <string name="sort_date">按时间</string>
+    <string name="sort_size">按体积</string>
 
     <string name="preset_4k">4K (4096px)</string>
     <string name="preset_half" formatted="false">50% 缩放</string>
@@ -49,8 +58,13 @@
     <string name="found_photos_selected">找到 %1$d 张 · 已选 %2$d 张</string>
     <string name="selected_count">已选 %1$d 张</string>
     <string name="selected_original_size">原体积 %1$s</string>
+    <string name="selected_estimated_save">预计省 ~%1$s</string>
     <string name="badge_manual">手动</string>
     <string name="badge_selected">已选中</string>
+    <string name="badge_motion_photo">动态</string>
+    <string name="badge_already_converted">已转</string>
+    <string name="badge_skipped_motion">已保护跳过</string>
+    <string name="badge_p3_ok">Display P3</string>
     <string name="resolution_unknown">未知</string>
     <string name="scanning_message">正在扫描大尺寸 JPEG 照片…</string>
 
@@ -59,10 +73,22 @@
     <string name="empty_no_photos_title">当前筛选下没有 JPEG 照片</string>
     <string name="empty_no_photos_desc">可切换上方筛选条件（如「≥ 5 MB」或「全部 JPEG」），或手动从相册选图转换。</string>
 
+    <!-- Photo Detail Dialog -->
+    <string name="detail_title">照片详情</string>
+    <string name="detail_folder">目录</string>
+    <string name="detail_resolution">分辨率</string>
+    <string name="detail_original_size">原始体积</string>
+    <string name="detail_estimated_output">预计 HEIC</string>
+    <string name="detail_estimated_value">~%1$s（省约 %2$d%%）</string>
+    <string name="detail_date">拍摄时间</string>
+    <string name="detail_color">色彩空间</string>
+    <string name="detail_motion_warning">检测到内嵌视频：开启「保护动态照片」时将自动跳过，避免丢失动态画面。</string>
+
     <!-- Settings Sheet -->
     <string name="settings_title">转换设置</string>
     <string name="settings_group_output">分辨率与画质</string>
     <string name="settings_group_storage">原图与元数据</string>
+    <string name="settings_group_about">关于与隐私</string>
     <string name="settings_resolution_title">分辨率预设</string>
     <string name="settings_custom_edge_title">自定义长边</string>
     <string name="settings_custom_edge_hint">精确长边 (512–16384 px)</string>
@@ -74,13 +100,29 @@
     <string name="settings_preserve_exif_summary">保留机型、徕卡/相机参数、GPS 与相册时间线顺序</string>
     <string name="settings_preserve_folder_title">保存到原相册目录</string>
     <string name="settings_preserve_folder_summary">与原图同目录（如 DCIM/Camera）并沿用原文件名前缀</string>
+    <string name="settings_preserve_color_title">保留 Display P3 广色域</string>
+    <string name="settings_preserve_color_summary">向 HEIC 写入源图 ICC 色彩配置，防止徕卡生动等广色域照片发灰</string>
+    <string name="settings_skip_motion_title">保护动态照片</string>
+    <string name="settings_skip_motion_summary">自动跳过内嵌短视频的动态 JPEG，避免转换后丢失动态视频</string>
     <string name="settings_preserve_hdr_title">尝试保留 Ultra HDR 增益图</string>
     <string name="settings_preserve_hdr_summary">Android 14+ 实验性写入 ISO 21496-1 tmap，不兼容时自动回退 SDR</string>
     <string name="settings_preserve_hdr_unsupported">需要 Android 14 及以上系统（当前设备暂不支持）</string>
+    <string name="about_version_title">澎湃轻图 %1$s</string>
+    <string name="about_privacy_summary" formatted="false">100% 本地离线处理 · 零网络权限 · Apache-2.0 开源</string>
+    <string name="about_watermark_note">提示：小米相册可编辑徕卡水印/边框为私有数据，暂不支持无损迁移；若仍需二次编辑建议保留原图。</string>
+
+    <!-- Notifications & Super Island -->
+    <string name="notif_channel_progress_name">转换进度</string>
+    <string name="notif_channel_progress_desc">在通知栏及超级岛实时展示批量转换进度</string>
+    <string name="notif_channel_done_name">转换完成提醒</string>
+    <string name="notif_channel_done_desc">后台批量转换完成后的静默汇总提醒</string>
+    <string name="notif_progress_text">已省 %1$s · %2$s</string>
+    <string name="notif_done_text">成功 %1$d 张 · 释放 %2$s (-%3$d%%)</string>
 
     <!-- Dialogs & Results -->
     <string name="progress_title">正在转换 HEIC (%1$d / %2$d)</string>
     <string name="progress_saved">本次已节省：%1$s</string>
+    <string name="progress_background_hint">可切换至其他应用，进度将在通知栏实时更新</string>
     <string name="summary_title_done">转换完成</string>
     <string name="summary_title_stopped">转换已停止</string>
     <string name="summary_counts_ok">成功 %1$d 张</string>
@@ -89,21 +131,27 @@
     <string name="summary_hero_saved_label">本次节省空间</string>
     <string name="summary_meta_line">成功 %1$d 张 · %2$s → %3$s</string>
     <string name="summary_meta_line_with_fail">成功 %1$d 张、失败 %2$d 张 · %3$s → %4$s</string>
+    <string name="summary_meta_skipped">· 跳过 %1$d 张动态</string>
     <string name="toast_trashed_title">已移入回收站（%1$d 张）</string>
     <string name="toast_trashed_subtitle">本次释放 %1$s · 节省 %2$d%%</string>
     <string name="toast_saved_title">已保存 %1$d 张 HEIC</string>
     <string name="toast_saved_subtitle">节省 %1$s (-%2$d%%) · 原图已保留</string>
     <string name="toast_trash_cancelled_title">已取消移入回收站</string>
     <string name="toast_trash_cancelled_subtitle">原图已保留在相册中</string>
+    <string name="toast_select_skipped_title">已全选 %1$d 张待转照片</string>
+    <string name="toast_select_skipped_subtitle">已自动跳过 %1$d 张动态/已转照片</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
     <string name="badge_hdr_fallback">已回退 SDR</string>
     <string name="error_convert_failed">转换失败</string>
+    <string name="error_skipped_motion_photo">已跳过以保护内嵌动态视频</string>
 
     <!-- Messages & Converter Errors -->
     <string name="msg_scan_failed">扫描相册失败：%1$s</string>
     <string name="msg_unknown_error">未知错误</string>
     <string name="msg_added_manual">已添加并选中 %1$d 张照片</string>
+    <string name="msg_added_shared">已从相册导入并选中 %1$d 张</string>
     <string name="msg_select_first">请先选择要转换的照片</string>
+    <string name="msg_low_storage">存储空间不足，请先清理部分空间再试</string>
     <string name="msg_trashed_ok">已将 %1$d 张原 JPEG 移入回收站</string>
     <string name="msg_trash_cancelled">已取消移入回收站，原图已保留</string>
     <string name="error_verify_failed">生成的 HEIC 文件校验失败</string>

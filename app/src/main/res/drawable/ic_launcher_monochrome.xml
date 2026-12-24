@@ -4,13 +4,30 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Sculptural tilted back sheet outline -->
+    <group
+        android:pivotX="49"
+        android:pivotY="48"
+        android:rotation="-11">
+        <path
+            android:pathData="M29,48.5 L29,42.5 C29,35 35,29 42.5,29 L53.5,29 C57.2,29 60.5,30.4 63,32.8"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.2" />
+    </group>
+
+    <!-- Middle optical pane silhouette peeking cleanly behind front crystal -->
     <path
-        android:fillColor="#000000"
-        android:pathData="M34,30h40c6.6,0 12,5.4 12,12v24c0,6.6 -5.4,12 -12,12H34c-6.6,0 -12,-5.4 -12,-12V42c0,-6.6 5.4,-12 12,-12zM35,36c-3.9,0 -7,3.1 -7,7v22c0,3.9 3.1,7 7,7h38c3.9,0 7,-3.1 7,-7V43c0,-3.9 -3.1,-7 -7,-7H35z" />
+        android:pathData="M43,35.5 C45.5,32.2 49,30 53,30 L65,30 C73.3,30 80,36.7 80,45 L80,57 C80,65.3 73.3,72 65,72"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.4" />
+
+    <!-- Front frosted crystal pane contour -->
     <path
-        android:fillColor="#000000"
-        android:pathData="M42,46m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
-    <path
-        android:fillColor="#000000"
-        android:pathData="M30,68 L45,51 L56,63 L65,54 L78,68 Z" />
+        android:pathData="M42,42 L54,42 C61.7,42 68,48.3 68,56 L68,66 C68,73.7 61.7,80 54,80 L42,80 C34.3,80 28,73.7 28,66 L28,56 C28,48.3 34.3,42 42,42 Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="4.4" />
 </vector>

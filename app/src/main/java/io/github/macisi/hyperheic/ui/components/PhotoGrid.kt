@@ -1,14 +1,17 @@
 package io.github.macisi.hyperheic.ui.components
 
 import android.graphics.Bitmap
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +34,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,6 +46,7 @@ import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.data.ThumbnailCache
 import io.github.macisi.hyperheic.model.PhotoItem
 import io.github.macisi.hyperheic.ui.theme.HyperAmber8K
+import io.github.macisi.hyperheic.ui.theme.HyperGreenSavings
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -47,19 +54,23 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.MotionPhoto
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PhotoGridCell(
     photo: PhotoItem,
     selected: Boolean,
     thumbnailCache: ThumbnailCache,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     var bitmap by remember(photo.uri) { mutableStateOf<Bitmap?>(thumbnailCache.getCached(photo.uri)) }
     LaunchedEffect(photo.uri) {
         if (bitmap == null) {
@@ -83,7 +94,16 @@ fun PhotoGridCell(
                 color = borderColor,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onClick()
+                },
+                onLongClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    onLongClick()
+                }
+            )
     ) {
         val bmp = bitmap
         if (bmp != null && !bmp.isRecycled) {
@@ -111,7 +131,7 @@ fun PhotoGridCell(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.64f))
                     )
                 )
         )
@@ -141,6 +161,7 @@ fun PhotoGridCell(
                 color = Color.White,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFeatureSettings = "tnum"),
                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
             )
         }
@@ -172,26 +193,74 @@ fun PhotoGridCell(
             color = Color.White,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontFeatureSettings = "tnum"),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(horizontal = 6.dp, vertical = 4.dp)
         )
 
-        if (photo.isManualPick) {
-            Surface(
-                shape = HyperSquircleShape(5.dp),
-                color = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.badge_manual),
-                    color = Color.Black,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                )
+        when {
+            photo.isMotionPhoto -> {
+                Surface(
+                    shape = HyperSquircleShape(5.dp),
+                    color = HyperAmber8K.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(5.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.MotionPhoto,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(9.dp)
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text(
+                            text = stringResource(R.string.badge_motion_photo),
+                            color = Color.White,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+            photo.alreadyConverted -> {
+                Surface(
+                    shape = HyperSquircleShape(5.dp),
+                    color = HyperGreenSavings.copy(alpha = 0.90f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(5.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.badge_already_converted),
+                        color = Color.White,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                    )
+                }
+            }
+            photo.isManualPick -> {
+                Surface(
+                    shape = HyperSquircleShape(5.dp),
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(5.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.badge_manual),
+                        color = Color.Black,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.5.dp)
+                    )
+                }
             }
         }
     }
