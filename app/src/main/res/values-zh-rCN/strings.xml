@@ -16,6 +16,7 @@
     <string name="action_grant_permission">授权并扫描相册</string>
     <string name="action_pick_manually">手动从相册选图</string>
     <string name="action_trash_originals">原图移入回收站 (%1$d)</string>
+    <string name="action_trash_originals_short">移入回收站</string>
     <string name="action_keep_originals">保留原图</string>
 
     <!-- Stats Card -->
@@ -85,6 +86,15 @@
     <string name="summary_counts_ok">成功 %1$d 张</string>
     <string name="summary_counts_with_fail">成功 %1$d 张 · 失败 %2$d 张</string>
     <string name="summary_saved">本次节省 %1$s (%2$d%%)</string>
+    <string name="summary_hero_saved_label">本次节省空间</string>
+    <string name="summary_meta_line">成功 %1$d 张 · %2$s → %3$s</string>
+    <string name="summary_meta_line_with_fail">成功 %1$d 张、失败 %2$d 张 · %3$s → %4$s</string>
+    <string name="toast_trashed_title">已移入回收站（%1$d 张）</string>
+    <string name="toast_trashed_subtitle">本次释放 %1$s · 节省 %2$d%%</string>
+    <string name="toast_saved_title">已保存 %1$d 张 HEIC</string>
+    <string name="toast_saved_subtitle">节省 %1$s (-%2$d%%) · 原图已保留</string>
+    <string name="toast_trash_cancelled_title">已取消移入回收站</string>
+    <string name="toast_trash_cancelled_subtitle">原图已保留在相册中</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
     <string name="badge_hdr_fallback">已回退 SDR</string>
     <string name="error_convert_failed">转换失败</string>

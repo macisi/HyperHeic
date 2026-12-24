@@ -50,6 +50,7 @@ import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.model.ScanFilter
 import io.github.macisi.hyperheic.ui.components.BatchSummaryDialog
 import io.github.macisi.hyperheic.ui.components.ConversionProgressDialog
+import io.github.macisi.hyperheic.ui.components.HyperGlassToast
 import io.github.macisi.hyperheic.ui.components.NoPhotosEmptyStateSection
 import io.github.macisi.hyperheic.ui.components.PermissionEmptyStateSection
 import io.github.macisi.hyperheic.ui.components.PhotoGridCell
@@ -59,8 +60,6 @@ import io.github.macisi.hyperheic.ui.components.StatsCard
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -83,7 +82,6 @@ fun MainScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 
@@ -139,12 +137,6 @@ fun MainScreen(viewModel: MainViewModel) {
         checkPermissions()
     }
 
-    LaunchedEffect(state.snackbarMessage) {
-        val msg = state.snackbarMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(msg)
-        viewModel.consumeSnackbar()
-    }
-
     LaunchedEffect(state.pendingTrashUris) {
         val uris = state.pendingTrashUris
         if (uris.isEmpty()) return@LaunchedEffect
@@ -166,9 +158,9 @@ fun MainScreen(viewModel: MainViewModel) {
     val hasPermission = state.hasImagePermission || state.isPartialPermission
     val photos = state.displayPhotos
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(state = snackbarHostState) },
-        topBar = {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
             GlassTopAppBar(
                 title = stringResource(R.string.app_name),
                 largeTitle = stringResource(R.string.app_name),
@@ -441,6 +433,14 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
+
+        HyperGlassToast(
+            toast = state.toast,
+            backdrop = backdrop,
+            onDismiss = { viewModel.dismissToast() },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 
     SettingsSheet(

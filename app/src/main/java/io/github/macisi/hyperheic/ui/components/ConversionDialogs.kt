@@ -2,7 +2,9 @@ package io.github.macisi.hyperheic.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,14 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,14 +44,13 @@ import io.github.macisi.hyperheic.ui.theme.HyperRedError
 import io.github.macisi.hyperheic.ui.theme.HyperSquircleShape
 import io.github.macisi.hyperheic.ui.theme.rememberCrossWindowBlurEnabled
 import io.github.macisi.hyperheic.ui.theme.resolveHyperModalColor
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonColors
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -90,26 +95,25 @@ fun ConversionProgressDialog(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = active.currentFileName,
-                style = MiuixTheme.textStyles.body2,
+                fontSize = 13.sp,
+                color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.progress_saved, FormatUtils.formatSize(active.liveSavedBytes)),
-                style = MiuixTheme.textStyles.footnote1,
+                fontSize = 12.sp,
                 color = HyperGreenSavings,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(20.dp))
-            TextButton(
+            DialogCapsuleButton(
                 text = stringResource(R.string.action_stop),
                 onClick = onCancel,
-                cornerRadius = 24.dp,
-                minHeight = 46.dp,
-                colors = ButtonDefaults.textButtonColors(
+                colors = ButtonDefaults.buttonColors(
                     color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                    textColor = MiuixTheme.colorScheme.onSurface
+                    contentColor = MiuixTheme.colorScheme.onSurface
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -126,6 +130,7 @@ fun BatchSummaryDialog(
 ) {
     val active = summary ?: return
     val canTrash = active.succeededSourceUris.isNotEmpty()
+    val hasSuccess = active.succeededCount > 0
     val trashIsPrimary = originalHandling == OriginalHandling.TRASH_AFTER_CONVERT
 
     val blurActive = rememberCrossWindowBlurEnabled()
@@ -139,124 +144,174 @@ fun BatchSummaryDialog(
 
     WindowDialog(
         show = true,
-        title = stringResource(
-            if (active.cancelled) R.string.summary_title_stopped else R.string.summary_title_done
-        ),
+        title = null,
         backgroundColor = modalBg,
         maxWidth = 360.dp,
         onDismissRequest = onDismiss
     ) {
         ApplyHyperDialogWindowBlur(blurBehindRadius = behindBlur)
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 16.dp,
-                insideMargin = PaddingValues(14.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh
-                )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Centered HyperOS 4 Hero header (no redundant nested grey box)
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(
+                        (if (hasSuccess) HyperGreenSavings else HyperRedError).copy(alpha = 0.13f)
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = if (active.failedCount > 0) {
-                        stringResource(R.string.summary_counts_with_fail, active.succeededCount, active.failedCount)
-                    } else {
-                        stringResource(R.string.summary_counts_ok, active.succeededCount)
-                    },
-                    style = MiuixTheme.textStyles.body1,
-                    fontWeight = FontWeight.SemiBold
+                Symbol(
+                    symbol = if (hasSuccess) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Error1,
+                    contentDescription = null,
+                    tint = if (hasSuccess) HyperGreenSavings else HyperRedError,
+                    modifier = Modifier.size(24.dp)
                 )
-                if (active.succeededCount > 0) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${FormatUtils.formatSize(active.originalBytes)} → ${FormatUtils.formatSize(active.outputBytes)}",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.summary_saved,
-                            FormatUtils.formatSize(active.savedBytes),
-                            active.savedPercent
-                        ),
-                        style = MiuixTheme.textStyles.body2,
-                        color = HyperGreenSavings,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = stringResource(
+                    if (active.cancelled) R.string.summary_title_stopped else R.string.summary_title_done
+                ),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            if (hasSuccess) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.summary_hero_saved_label),
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = FormatUtils.formatSize(active.savedBytes),
+                        fontSize = 32.sp,
+                        lineHeight = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = HyperGreenSavings.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "-${active.savedPercent}%",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperGreenSavings,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                val origText = FormatUtils.formatSize(active.originalBytes)
+                val outText = FormatUtils.formatSize(active.outputBytes)
+                Text(
+                    text = if (active.failedCount > 0) {
+                        stringResource(
+                            R.string.summary_meta_line_with_fail,
+                            active.succeededCount,
+                            active.failedCount,
+                            origText,
+                            outText
+                        )
+                    } else {
+                        stringResource(
+                            R.string.summary_meta_line,
+                            active.succeededCount,
+                            origText,
+                            outText
+                        )
+                    },
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = MiuixTheme.colorScheme.dividerLine
+            )
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 220.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .heightIn(max = 188.dp)
             ) {
-                items(active.results) { item ->
+                itemsIndexed(active.results) { idx, item ->
                     ResultRow(item)
-                    HorizontalDivider(
-                        thickness = 0.5.dp,
-                        color = MiuixTheme.colorScheme.dividerLine
-                    )
+                    if (idx < active.results.lastIndex) {
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MiuixTheme.colorScheme.dividerLine
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
+
+            // Strictly symmetrical equal-width single-line capsule buttons
             if (canTrash) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val secondaryColors = ButtonDefaults.textButtonColors(
+                    val secondaryColors = ButtonDefaults.buttonColors(
                         color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                        textColor = MiuixTheme.colorScheme.onSurface
+                        contentColor = MiuixTheme.colorScheme.onSurface
                     )
-                    val primaryColors = ButtonDefaults.textButtonColorsPrimary()
+                    val primaryColors = ButtonDefaults.buttonColorsPrimary()
 
                     if (trashIsPrimary) {
-                        TextButton(
+                        DialogCapsuleButton(
                             text = stringResource(R.string.action_keep_originals),
                             onClick = onDismiss,
-                            cornerRadius = 24.dp,
-                            minHeight = 46.dp,
                             colors = secondaryColors,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(
-                            text = stringResource(R.string.action_trash_originals, active.succeededCount),
+                        DialogCapsuleButton(
+                            text = stringResource(R.string.action_trash_originals_short),
                             onClick = onTrashOriginals,
-                            cornerRadius = 24.dp,
-                            minHeight = 46.dp,
                             colors = primaryColors,
-                            modifier = Modifier.weight(1.35f)
+                            modifier = Modifier.weight(1f)
                         )
                     } else {
-                        TextButton(
-                            text = stringResource(R.string.action_trash_originals, active.succeededCount),
+                        DialogCapsuleButton(
+                            text = stringResource(R.string.action_trash_originals_short),
                             onClick = onTrashOriginals,
-                            cornerRadius = 24.dp,
-                            minHeight = 46.dp,
                             colors = secondaryColors,
-                            modifier = Modifier.weight(1.25f)
+                            modifier = Modifier.weight(1f)
                         )
-                        TextButton(
+                        DialogCapsuleButton(
                             text = stringResource(R.string.action_done),
                             onClick = onDismiss,
-                            cornerRadius = 24.dp,
-                            minHeight = 46.dp,
                             colors = primaryColors,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
             } else {
-                TextButton(
+                DialogCapsuleButton(
                     text = stringResource(R.string.action_done),
                     onClick = onDismiss,
-                    cornerRadius = 24.dp,
-                    minHeight = 46.dp,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -265,69 +320,133 @@ fun BatchSummaryDialog(
 }
 
 @Composable
+private fun DialogCapsuleButton(
+    text: String,
+    onClick: () -> Unit,
+    colors: ButtonColors,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        cornerRadius = 24.dp,
+        minHeight = 48.dp,
+        colors = colors,
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        modifier = modifier.height(48.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun ResultRow(item: ItemConversionResult) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 10.dp)
     ) {
-        Symbol(
-            symbol = if (item.success) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Error1,
-            contentDescription = null,
-            tint = if (item.success) HyperGreenSavings else HyperRedError,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = item.outputDisplayName ?: item.source.displayName,
-                style = MiuixTheme.textStyles.footnote1,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            if (item.success) {
+                Text(
+                    text = "-${item.savedPercent}%",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HyperGreenSavings
+                )
+            } else {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Error1,
+                    contentDescription = null,
+                    tint = HyperRedError,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(3.dp))
+
+        if (item.success) {
+            Text(
+                text = "${item.source.width}×${item.source.height} → ${item.outputWidth}×${item.outputHeight} · " +
+                    "${FormatUtils.formatSize(item.source.sizeBytes)} → ${FormatUtils.formatSize(item.outputSizeBytes)}",
+                fontSize = 11.5.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (item.success) {
-                val resText = "${item.source.width}×${item.source.height} → ${item.outputWidth}×${item.outputHeight}"
-                val sizeText = "${FormatUtils.formatSize(item.source.sizeBytes)} → ${FormatUtils.formatSize(item.outputSizeBytes)} (-${item.savedPercent}%)"
-                Text(
-                    text = "$resText · $sizeText",
-                    fontSize = 11.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (item.exifPreserved || item.hdrStatus == HdrStatus.PRESERVED_ISO_21496 || item.hdrStatus == HdrStatus.FALLBACK_TO_SDR) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (item.exifPreserved) {
-                        TinyBadge(text = stringResource(R.string.pill_exif))
+                        StatusChip(
+                            text = stringResource(R.string.pill_exif),
+                            containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
                     }
                     when (item.hdrStatus) {
-                        HdrStatus.PRESERVED_ISO_21496 -> TinyBadge(text = stringResource(R.string.badge_hdr_ok))
-                        HdrStatus.FALLBACK_TO_SDR -> TinyBadge(text = stringResource(R.string.badge_hdr_fallback))
+                        HdrStatus.PRESERVED_ISO_21496 -> StatusChip(
+                            text = stringResource(R.string.badge_hdr_ok),
+                            containerColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            contentColor = MiuixTheme.colorScheme.primary
+                        )
+                        HdrStatus.FALLBACK_TO_SDR -> StatusChip(
+                            text = stringResource(R.string.badge_hdr_fallback),
+                            containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
                         else -> Unit
                     }
                 }
-            } else {
-                Text(
-                    text = item.errorMessage ?: stringResource(R.string.error_convert_failed),
-                    fontSize = 11.sp,
-                    color = HyperRedError,
-                    maxLines = 2
-                )
             }
+        } else {
+            Text(
+                text = item.errorMessage ?: stringResource(R.string.error_convert_failed),
+                fontSize = 12.sp,
+                color = HyperRedError,
+                maxLines = 2
+            )
         }
     }
 }
 
 @Composable
-private fun TinyBadge(text: String) {
+private fun StatusChip(
+    text: String,
+    containerColor: Color,
+    contentColor: Color
+) {
     Surface(
-        shape = HyperSquircleShape(5.dp),
-        color = MiuixTheme.colorScheme.surfaceContainerHighest
+        shape = HyperSquircleShape(6.dp),
+        color = containerColor
     ) {
         Text(
             text = text,
-            fontSize = 10.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = contentColor,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }
 }

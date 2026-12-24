@@ -16,6 +16,7 @@
     <string name="action_grant_permission">Grant &amp; scan photos</string>
     <string name="action_pick_manually">Pick from Gallery</string>
     <string name="action_trash_originals">Move originals to Trash (%1$d)</string>
+    <string name="action_trash_originals_short">Move to Trash</string>
     <string name="action_keep_originals">Keep originals</string>
 
     <!-- Stats Card -->
@@ -85,6 +86,15 @@
     <string name="summary_counts_ok">%1$d succeeded</string>
     <string name="summary_counts_with_fail">%1$d succeeded · %2$d failed</string>
     <string name="summary_saved">Saved %1$s (%2$d%%)</string>
+    <string name="summary_hero_saved_label">Space saved</string>
+    <string name="summary_meta_line">%1$d converted · %2$s → %3$s</string>
+    <string name="summary_meta_line_with_fail">%1$d ok, %2$d failed · %3$s → %4$s</string>
+    <string name="toast_trashed_title">Moved %1$d originals to Trash</string>
+    <string name="toast_trashed_subtitle">Freed %1$s · %2$d%% saved</string>
+    <string name="toast_saved_title">Saved %1$d HEIC photos</string>
+    <string name="toast_saved_subtitle">Saved %1$s (-%2$d%%) · Originals kept</string>
+    <string name="toast_trash_cancelled_title">Trash cancelled</string>
+    <string name="toast_trash_cancelled_subtitle">Original photos kept in Gallery</string>
     <string name="badge_hdr_ok">Ultra HDR ✓</string>
     <string name="badge_hdr_fallback">Fallback SDR</string>
     <string name="error_convert_failed">Conversion failed</string>

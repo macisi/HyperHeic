@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.macisi.hyperheic.R
+import io.github.macisi.hyperheic.core.FormatUtils
 import io.github.macisi.hyperheic.core.HeicConverter
 import io.github.macisi.hyperheic.data.MediaStoreScanner
 import io.github.macisi.hyperheic.data.SettingsRepository
@@ -22,6 +23,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+enum class ToastTone {
+    SUCCESS,
+    INFO,
+    ERROR
+}
+
+data class HyperToastData(
+    val id: Long = System.nanoTime(),
+    val title: String,
+    val subtitle: String? = null,
+    val tone: ToastTone = ToastTone.INFO,
+    val durationMs: Long = 3200L
+)
 
 data class ConversionProgress(
     val currentIndex: Int,
@@ -43,8 +58,9 @@ data class MainUiState(
     val cumulativeStats: CumulativeStats = CumulativeStats(),
     val conversionProgress: ConversionProgress? = null,
     val batchSummary: BatchConversionSummary? = null,
+    val summaryTrashed: Boolean = false,
     val pendingTrashUris: List<Uri> = emptyList(),
-    val snackbarMessage: String? = null
+    val toast: HyperToastData? = null
 ) {
     val displayPhotos: List<PhotoItem>
         get() {
@@ -137,7 +153,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update {
                     it.copy(
                         isScanning = false,
-                        snackbarMessage = app.getString(R.string.msg_scan_failed, reason)
+                        toast = HyperToastData(
+                            title = app.getString(R.string.msg_scan_failed, reason),
+                            tone = ToastTone.ERROR
+                        )
                     )
                 }
             }
@@ -194,7 +213,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 current.copy(
                     manualPhotos = existingMap.values.toList(),
                     selectedUris = newSelected,
-                    snackbarMessage = app.getString(R.string.msg_added_manual, resolved.size)
+                    toast = HyperToastData(
+                        title = app.getString(R.string.msg_added_manual, resolved.size),
+                        tone = ToastTone.SUCCESS
+                    )
                 )
             }
         }
@@ -208,7 +230,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (conversionJob?.isActive == true) return
         val targets = _uiState.value.selectedPhotos
         if (targets.isEmpty()) {
-            _uiState.update { it.copy(snackbarMessage = app.getString(R.string.msg_select_first)) }
+            _uiState.update {
+                it.copy(
+                    toast = HyperToastData(
+                        title = app.getString(R.string.msg_select_first),
+                        tone = ToastTone.INFO
+                    )
+                )
+            }
             return
         }
         val settings = _uiState.value.settings
@@ -248,6 +277,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     current.copy(
                         conversionProgress = null,
                         batchSummary = summary,
+                        summaryTrashed = false,
                         pendingTrashUris = emptyList()
                     )
                 }
@@ -272,16 +302,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onTrashCompleted(success: Boolean, count: Int) {
-        val summaryUris = _uiState.value.batchSummary?.succeededSourceUris?.map { it.toString() }?.toSet()
-            ?: emptySet()
+        val summary = _uiState.value.batchSummary
+        val summaryUris = summary?.succeededSourceUris?.map { it.toString() }?.toSet() ?: emptySet()
         _uiState.update { current ->
-            val msg = if (success) {
-                app.getString(R.string.msg_trashed_ok, count)
+            val feedback = if (success) {
+                val subtitle = if (summary != null && summary.succeededCount > 0) {
+                    app.getString(
+                        R.string.toast_trashed_subtitle,
+                        FormatUtils.formatSize(summary.savedBytes),
+                        summary.savedPercent
+                    )
+                } else {
+                    null
+                }
+                HyperToastData(
+                    title = app.getString(R.string.toast_trashed_title, count),
+                    subtitle = subtitle,
+                    tone = ToastTone.SUCCESS,
+                    durationMs = 3600L
+                )
             } else {
-                app.getString(R.string.msg_trash_cancelled)
+                HyperToastData(
+                    title = app.getString(R.string.toast_trash_cancelled_title),
+                    subtitle = app.getString(R.string.toast_trash_cancelled_subtitle),
+                    tone = ToastTone.INFO
+                )
             }
             current.copy(
                 pendingTrashUris = emptyList(),
+                batchSummary = if (success) null else current.batchSummary,
+                summaryTrashed = success,
                 manualPhotos = if (success) {
                     current.manualPhotos.filterNot { summaryUris.contains(it.uri.toString()) }
                 } else {
@@ -292,7 +342,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     current.selectedUris
                 },
-                snackbarMessage = msg
+                toast = feedback
             )
         }
         if (success) {
@@ -301,16 +351,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissSummary() {
-        _uiState.update {
-            it.copy(
+        val summary = _uiState.value.batchSummary
+        val alreadyTrashed = _uiState.value.summaryTrashed
+        _uiState.update { current ->
+            val savedToast = if (!alreadyTrashed && summary != null && summary.succeededCount > 0) {
+                HyperToastData(
+                    title = app.getString(R.string.toast_saved_title, summary.succeededCount),
+                    subtitle = app.getString(
+                        R.string.toast_saved_subtitle,
+                        FormatUtils.formatSize(summary.savedBytes),
+                        summary.savedPercent
+                    ),
+                    tone = ToastTone.SUCCESS,
+                    durationMs = 3400L
+                )
+            } else {
+                current.toast
+            }
+            current.copy(
                 batchSummary = null,
-                pendingTrashUris = emptyList()
+                summaryTrashed = false,
+                pendingTrashUris = emptyList(),
+                toast = savedToast
             )
         }
         refreshScan()
     }
 
-    fun consumeSnackbar() {
-        _uiState.update { it.copy(snackbarMessage = null) }
+    fun dismissToast() {
+        _uiState.update { it.copy(toast = null) }
     }
 }
